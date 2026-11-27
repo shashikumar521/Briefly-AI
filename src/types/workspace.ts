@@ -5,6 +5,7 @@ export type Perspective = 'student' | 'researcher' | 'professional';
 export type OutputState = 'empty' | 'loading' | 'streaming' | 'success' | 'error' | 'ratelimit';
 export type PreviewState = OutputState | 'validation';
 export type AnalysisTab = 'insights' | 'actions' | 'study';
+export type AppPage = 'summarizer' | 'analysis' | 'study' | 'history';
 
 export interface InsightItem {
   id: number;
@@ -56,4 +57,20 @@ export interface DocumentAnalysis {
   insights: InsightItem[];
   actions: ActionableData;
   study: StudyData;
+}
+
+export interface HistoryEntry {
+  id: string;
+  title: string;
+  sourceText: string;
+  summaryLength: SummaryLength;
+  perspective: Perspective;
+  summaryParagraphs: string[];
+  summaryMeta: string;
+  wordsCount: number;
+  charsCount: number;
+  readingMinutes: number;
+  analysis: DocumentAnalysis | null;
+  createdAt: string;
+  updatedAt: string;
 }

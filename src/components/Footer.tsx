@@ -1,12 +1,26 @@
+import type { AppPage } from '../types/workspace';
 import { useInViewOnce } from '../utils/motion';
+import { getPathForPage } from '../utils/navigation';
 
-export function Footer() {
+interface FooterProps {
+  onNavigate?: (page: AppPage) => void;
+}
+
+export function Footer({ onNavigate }: FooterProps) {
   const [footerRef, footerVisible] = useInViewOnce<HTMLElement>({
     threshold: 0.08,
     rootMargin: '0px 0px -12px 0px',
   });
 
   const stack = ['React', 'TypeScript', 'Express.js', 'Groq API', 'Server-Sent Events (SSE)'];
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, page: AppPage) => {
+    if (!onNavigate || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onNavigate(page);
+  };
 
   return (
     <footer ref={footerRef} className="bg-slate-900 text-slate-300 border-t border-slate-800">
@@ -45,48 +59,61 @@ export function Footer() {
             </p>
           </div>
 
-          {/* Product Links */}
+          {/* Workspace Pages */}
           <div className="lg:col-span-2 flex flex-col gap-2.5">
             <h3 className="font-display text-xs font-semibold tracking-wider text-slate-400">
-              Product
+              Workspace
             </h3>
             <ul className="flex flex-col gap-2 text-sm">
               <li>
                 <a
-                  href="#home"
+                  href={getPathForPage('summarizer')}
+                  onClick={(e) => handleLinkClick(e, 'summarizer')}
                   className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
-                  Home
+                  Summarizer
                 </a>
               </li>
               <li>
                 <a
-                  href="#workspace"
+                  href={getPathForPage('analysis')}
+                  onClick={(e) => handleLinkClick(e, 'analysis')}
                   className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
-                  Workspace
+                  Analysis Results
                 </a>
               </li>
               <li>
                 <a
-                  href="#how-it-works"
+                  href={getPathForPage('study')}
+                  onClick={(e) => handleLinkClick(e, 'study')}
                   className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
-                  How It Works
+                  Smart Study Mode
+                </a>
+              </li>
+              <li>
+                <a
+                  href={getPathForPage('history')}
+                  onClick={(e) => handleLinkClick(e, 'history')}
+                  className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
+                >
+                  History
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Features Links */}
+          {/* Capabilities */}
           <div className="lg:col-span-3 flex flex-col gap-2.5">
             <h3 className="font-display text-xs font-semibold tracking-wider text-slate-400">
-              Features
+              Capabilities
             </h3>
             <ul className="flex flex-col gap-2 text-sm">
               <li>
                 <a
-                  href="#features"
+                  href={getPathForPage('summarizer')}
+                  onClick={(e) => handleLinkClick(e, 'summarizer')}
                   className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
                   Real-Time Summarization
@@ -94,24 +121,26 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="#features"
+                  href={getPathForPage('analysis')}
+                  onClick={(e) => handleLinkClick(e, 'analysis')}
                   className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
-                  Insight Trace Verification
+                  Insight Trace &amp; Actions
                 </a>
               </li>
               <li>
                 <a
-                  href="#features"
+                  href={getPathForPage('study')}
+                  onClick={(e) => handleLinkClick(e, 'study')}
                   className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
-                  Actionable &amp; Study Modes
+                  Flashcards &amp; 10-Question Quiz
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Accurate Technology Stack */}
+          {/* Technology Stack */}
           <div className="lg:col-span-3 flex flex-col gap-2.5">
             <h3 className="font-display text-xs font-semibold tracking-wider text-slate-400">
               Technology

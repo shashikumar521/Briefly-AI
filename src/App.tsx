@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Loader2 } from 'lucide-react';
-import { AnalysisDashboard } from './components/AnalysisDashboard';
-import { DocumentIntelligence } from './components/DocumentIntelligence';
+import { ArrowUp } from 'lucide-react';
+import { AnalysisResultsPage } from './components/AnalysisResultsPage';
 import { FeaturesAndHowItWorks } from './components/FeaturesAndHowItWorks';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
-import { Navbar, type NavSectionId } from './components/Navbar';
+import { HistoryPage } from './components/HistoryPage';
+import { Navbar } from './components/Navbar';
+import { SmartStudyModePage } from './components/SmartStudyModePage';
 import { SummarizationWorkspace } from './components/SummarizationWorkspace';
 import { ToastContainer, type ToastItem, type ToastVariant } from './components/ToastContainer';
 import {
-  DEFAULT_ANALYSIS,
   DEFAULT_SUMMARIES,
   PERSPECTIVE_LABEL,
   PERSPECTIVE_PREFIX,
@@ -17,25 +17,33 @@ import {
 } from './data/defaultContent';
 import {
   MAX_INPUT_LENGTH,
-  type AnalysisTab,
+  type AppPage,
   type DocumentAnalysis,
+  type HistoryEntry,
   type OutputState,
   type Perspective,
   type PreviewState,
   type SummaryLength,
 } from './types/workspace';
 import {
-  useActiveSection,
-  usePrefersReducedMotion,
-  useScrolledPast,
-  useScrollProgress,
-} from './utils/motion';
-
-const NAV_SECTIONS: readonly NavSectionId[] = ['home', 'how-it-works', 'features'];
+  attachAnalysisToHistory,
+  clearAllHistory,
+  createDocumentId,
+  loadHistory,
+  removeHistoryEntry,
+  saveHistory,
+  upsertSummaryHistory,
+} from './utils/history';
+import { usePrefersReducedMotion, useScrolledPast, useScrollProgress } from './utils/motion';
+import { getPageFromPath, pushPageUrl } from './utils/navigation';
 
 function countWords(text: string): number {
   const trimmed = text.trim();
   return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+function estimateReadingMinutes(words: number): number {
+  return words === 0 ? 0 : Math.max(1, Math.ceil(words / 200));
 }
 
 function splitParagraphs(text: string): string[] {
@@ -46,6 +54,14 @@ function splitParagraphs(text: string): string[] {
 }
 
 export default function App() {
+  const [activePage, setActivePage] = useState<AppPage>(() =>
+    typeof window !== 'undefined' ? getPageFromPath(window.location.pathname) : 'summarizer'
+  );
+
+  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [activeDocumentId, setActiveDocumentId] = useState<string | null>(null);
+  const activeDocumentIdRef = useRef<string | null>(null);
+
   const [sourceText, setSourceText] = useState('');
   const [summaryLength, setSummaryLength] = useState<SummaryLength>('medium');
   const [perspective, setPerspective] = useState<Perspective>('professional');
@@ -69,7 +85,6 @@ export default function App() {
   const [analysis, setAnalysis] = useState<DocumentAnalysis | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [activeAnalysisTab, setActiveAnalysisTab] = useState<AnalysisTab>('insights');
   const [isDemoPreviewOutput, setIsDemoPreviewOutput] = useState(false);
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -81,21 +96,56 @@ export default function App() {
   const analyzeAbortRef = useRef<AbortController | null>(null);
   const lastAnalyzedTextRef = useRef<string>('');
   const lastAnalyzedPerspectiveRef = useRef<Perspective | null>(null);
-  const hasRunLiveSummaryRef = useRef<boolean>(false);
 
   const prefersReducedMotion = usePrefersReducedMotion();
   const scrollProgress = useScrollProgress();
   const showBackToTop = useScrolledPast(360);
-  const activeSection = useActiveSection(NAV_SECTIONS, 'home');
 
   const { wordsCount, charsCount, readingMinutes } = useMemo(() => {
     const words = countWords(sourceText);
     const chars = sourceText.length;
-    const mins = words === 0 ? 0 : Math.max(1, Math.ceil(words / 200));
+    const mins = estimateReadingMinutes(words);
     return { wordsCount: words, charsCount: chars, readingMinutes: mins };
   }, [sourceText]);
 
   const isDemoContent = sourceText.trim() === SAMPLE_ARTICLE;
+
+  const setActiveDocId = useCallback((id: string | null) => {
+    activeDocumentIdRef.current = id;
+    setActiveDocumentId(id);
+  }, []);
+
+  const updateHistory = useCallback((updater: (prev: HistoryEntry[]) => HistoryEntry[]) => {
+    setHistory((prev) => {
+      const next = updater(prev);
+      saveHistory(next);
+      return next;
+    });
+  }, []);
+
+  // Sync browser back/forward navigation with activePage without triggering API calls
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      setActivePage(getPageFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToPage = useCallback(
+    (page: AppPage) => {
+      setActivePage(page);
+      pushPageUrl(page);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({
+          top: 0,
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+      }
+    },
+    [prefersReducedMotion]
+  );
 
   const dismissToast = useCallback((id: number) => {
     const timer = toastTimersRef.current.get(id);
@@ -149,6 +199,22 @@ export default function App() {
   }, [outputState]);
 
   const scrollToWorkspaceAndFocus = useCallback(() => {
+    if (activePage !== 'summarizer') {
+      setActivePage('summarizer');
+      pushPageUrl('summarizer');
+      window.setTimeout(() => {
+        const el = document.getElementById('workspace');
+        if (el) {
+          el.scrollIntoView({
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }
+        textareaRef.current?.focus({ preventScroll: true });
+      }, 60);
+      return;
+    }
+
     const el = document.getElementById('workspace');
     if (el) {
       el.scrollIntoView({
@@ -162,7 +228,7 @@ export default function App() {
       },
       prefersReducedMotion ? 0 : 280
     );
-  }, [prefersReducedMotion]);
+  }, [activePage, prefersReducedMotion]);
 
   const handleBackToTop = useCallback(() => {
     window.scrollTo({
@@ -181,7 +247,12 @@ export default function App() {
   }, []);
 
   const runLiveAnalysis = useCallback(
-    async (text: string, persp: Perspective) => {
+    async (
+      text: string,
+      persp: Perspective,
+      documentId: string | null = activeDocumentIdRef.current,
+      targetLength: SummaryLength = summaryLength
+    ) => {
       const trimmed = text.trim();
       if (!trimmed) return;
 
@@ -193,6 +264,7 @@ export default function App() {
       setIsAnalyzing(true);
       setAnalysisError(null);
       setAnalysis(null);
+      setIsDemoPreviewOutput(false);
 
       try {
         const response = await fetch('/api/analyze', {
@@ -219,9 +291,7 @@ export default function App() {
           data.actions &&
           data.study
         ) {
-          lastAnalyzedTextRef.current = trimmed;
-          lastAnalyzedPerspectiveRef.current = persp;
-          setAnalysis({
+          const builtAnalysis: DocumentAnalysis = {
             sourceText: trimmed,
             topics: data.topics.slice(0, 3),
             insights: data.insights.map(
@@ -244,8 +314,29 @@ export default function App() {
                 : [],
             },
             study: data.study,
+          };
+
+          lastAnalyzedTextRef.current = trimmed;
+          lastAnalyzedPerspectiveRef.current = persp;
+          setAnalysis(builtAnalysis);
+
+          const words = countWords(trimmed);
+          const resolvedId = documentId ?? activeDocumentIdRef.current ?? createDocumentId();
+          let savedEntryId = resolvedId;
+
+          updateHistory((prev) => {
+            const result = attachAnalysisToHistory(prev, resolvedId, builtAnalysis, persp, {
+              summaryLength: targetLength,
+              wordsCount: words,
+              charsCount: trimmed.length,
+              readingMinutes: estimateReadingMinutes(words),
+            });
+            savedEntryId = result.entry.id;
+            return result.entries;
           });
-          addToast('Document analysis ready', 'success');
+          setActiveDocId(savedEntryId);
+
+          addToast('Analysis Results & Smart Study Mode ready', 'success');
         } else {
           setAnalysisError('Received an incomplete analysis payload from the server.');
         }
@@ -260,7 +351,7 @@ export default function App() {
         }
       }
     },
-    [addToast]
+    [addToast, setActiveDocId, summaryLength, updateHistory]
   );
 
   const runSummarization = useCallback(
@@ -288,6 +379,14 @@ export default function App() {
         return;
       }
 
+      const reusableAnalysis =
+        analysis &&
+        !isDemoPreviewOutput &&
+        analysis.sourceText === trimmed &&
+        lastAnalyzedPerspectiveRef.current === targetPerspective
+          ? analysis
+          : null;
+
       cancelActiveRequests();
       setValidationError(false);
       setIsDemoPreviewOutput(false);
@@ -295,18 +394,21 @@ export default function App() {
       setErrorMessage('');
       setOutputState('loading');
       setActivePreviewState('loading');
-      hasRunLiveSummaryRef.current = true;
+
+      const matchingExisting = history.find(
+        (item) =>
+          item.sourceText.trim() === trimmed &&
+          item.perspective === targetPerspective &&
+          item.summaryLength === targetLength
+      );
+      const runDocId = matchingExisting?.id ?? createDocumentId();
+      setActiveDocId(runDocId);
 
       const streamController = new AbortController();
       streamAbortRef.current = streamController;
 
-      const needsAnalysis =
-        trimmed !== lastAnalyzedTextRef.current ||
-        targetPerspective !== lastAnalyzedPerspectiveRef.current ||
-        analysis === null;
-
-      if (needsAnalysis) {
-        void runLiveAnalysis(trimmed, targetPerspective);
+      if (!reusableAnalysis) {
+        void runLiveAnalysis(trimmed, targetPerspective, runDocId, targetLength);
       }
 
       try {
@@ -411,6 +513,7 @@ export default function App() {
               receivedTerminalEvent = true;
               const finalResult = (event.fullText || accumulated).trim();
               const paragraphs = splitParagraphs(finalResult);
+              const resolvedParagraphs = paragraphs.length > 0 ? paragraphs : [finalResult];
               const sourceWords = countWords(trimmed);
               const summaryWords = countWords(finalResult);
               const reduction =
@@ -418,13 +521,32 @@ export default function App() {
                   ? Math.max(1, Math.min(99, Math.round((1 - summaryWords / sourceWords) * 100)))
                   : 0;
               const lengthLabel = targetLength.charAt(0).toUpperCase() + targetLength.slice(1);
+              const resolvedMeta = `${PERSPECTIVE_LABEL[targetPerspective]} · ${lengthLabel} · ${reduction}% shorter`;
 
-              setSummaryParagraphs(paragraphs.length > 0 ? paragraphs : [finalResult]);
-              setSummaryMeta(
-                `${PERSPECTIVE_LABEL[targetPerspective]} · ${lengthLabel} · ${reduction}% shorter`
-              );
+              setSummaryParagraphs(resolvedParagraphs);
+              setSummaryMeta(resolvedMeta);
               setOutputState('success');
               setActivePreviewState('success');
+
+              let persistedId = runDocId;
+              updateHistory((prev) => {
+                const result = upsertSummaryHistory(prev, {
+                  id: runDocId,
+                  sourceText: trimmed,
+                  summaryLength: targetLength,
+                  perspective: targetPerspective,
+                  summaryParagraphs: resolvedParagraphs,
+                  summaryMeta: resolvedMeta,
+                  wordsCount: sourceWords,
+                  charsCount: trimmed.length,
+                  readingMinutes: estimateReadingMinutes(sourceWords),
+                  ...(reusableAnalysis ? { analysis: reusableAnalysis } : {}),
+                });
+                persistedId = result.entry.id;
+                return result.entries;
+              });
+              setActiveDocId(persistedId);
+
               return true;
             }
           }
@@ -470,7 +592,19 @@ export default function App() {
         }
       }
     },
-    [addToast, analysis, cancelActiveRequests, perspective, runLiveAnalysis, sourceText, summaryLength]
+    [
+      addToast,
+      analysis,
+      cancelActiveRequests,
+      history,
+      isDemoPreviewOutput,
+      perspective,
+      runLiveAnalysis,
+      setActiveDocId,
+      sourceText,
+      summaryLength,
+      updateHistory,
+    ]
   );
 
   const resetDependentResults = useCallback(() => {
@@ -481,10 +615,10 @@ export default function App() {
     setAnalysis(null);
     setAnalysisError(null);
     setIsDemoPreviewOutput(false);
+    setActiveDocId(null);
     lastAnalyzedTextRef.current = '';
     lastAnalyzedPerspectiveRef.current = null;
-    hasRunLiveSummaryRef.current = false;
-  }, []);
+  }, [setActiveDocId]);
 
   const handleSourceTextChange = (value: string) => {
     setSourceText(value);
@@ -502,11 +636,12 @@ export default function App() {
       return;
     }
 
-    // Never display stale analysis results when the input has changed
+    // Never associate stale summaries or analysis with modified source text
     if (trimmed !== lastAnalyzedTextRef.current) {
       setAnalysis(null);
       setAnalysisError(null);
       setIsDemoPreviewOutput(false);
+      setActiveDocId(null);
       if (outputState === 'success') {
         setSummaryParagraphs([]);
         setSummaryMeta('');
@@ -557,6 +692,60 @@ export default function App() {
     }
   };
 
+  const handleOpenHistoryEntry = useCallback(
+    (entry: HistoryEntry, targetPage: AppPage) => {
+      cancelActiveRequests();
+      setValidationError(false);
+      setIsDemoPreviewOutput(false);
+      setErrorMessage('');
+      setStreamingText('');
+
+      setActiveDocId(entry.id);
+      setSourceText(entry.sourceText);
+      setSummaryLength(entry.summaryLength);
+      setPerspective(entry.perspective);
+      setSummaryParagraphs(entry.summaryParagraphs);
+      setSummaryMeta(entry.summaryMeta);
+
+      const hasSummary = entry.summaryParagraphs.length > 0;
+      setOutputState(hasSummary ? 'success' : 'empty');
+      setActivePreviewState(hasSummary ? 'success' : 'empty');
+
+      setAnalysis(entry.analysis);
+      setAnalysisError(null);
+      setIsAnalyzing(false);
+
+      if (entry.analysis) {
+        lastAnalyzedTextRef.current = entry.sourceText.trim();
+        lastAnalyzedPerspectiveRef.current = entry.perspective;
+      } else {
+        lastAnalyzedTextRef.current = '';
+        lastAnalyzedPerspectiveRef.current = null;
+      }
+
+      navigateToPage(targetPage);
+    },
+    [cancelActiveRequests, navigateToPage, setActiveDocId]
+  );
+
+  const handleDeleteHistoryEntry = useCallback(
+    (id: string) => {
+      updateHistory((prev) => removeHistoryEntry(prev, id));
+      if (activeDocumentIdRef.current === id) {
+        setActiveDocId(null);
+      }
+      addToast('Document removed from history', 'info');
+    },
+    [addToast, setActiveDocId, updateHistory]
+  );
+
+  const handleClearHistory = useCallback(() => {
+    clearAllHistory();
+    setHistory([]);
+    setActiveDocId(null);
+    addToast('History cleared', 'info');
+  }, [addToast, setActiveDocId]);
+
   const handleSelectPreviewState = (targetState: PreviewState) => {
     cancelActiveRequests();
     setActivePreviewState(targetState);
@@ -588,7 +777,6 @@ export default function App() {
       setIsDemoPreviewOutput(false);
       setOutputState('loading');
     } else if (targetState === 'streaming') {
-      hasRunLiveSummaryRef.current = false;
       setIsDemoPreviewOutput(true);
       const data = DEFAULT_SUMMARIES[summaryLength];
       const previewWords = `${PERSPECTIVE_PREFIX[perspective]}${data.paragraphs[0]}`
@@ -600,14 +788,11 @@ export default function App() {
       setAnalysisError(null);
       setOutputState('streaming');
     } else if (targetState === 'success') {
-      hasRunLiveSummaryRef.current = false;
       setSourceText(SAMPLE_ARTICLE);
       setIsDemoPreviewOutput(true);
       applySampleSummary(summaryLength, perspective);
-      setAnalysis(DEFAULT_ANALYSIS);
+      setAnalysis(null);
       setAnalysisError(null);
-      lastAnalyzedTextRef.current = SAMPLE_ARTICLE;
-      lastAnalyzedPerspectiveRef.current = perspective;
       setOutputState('success');
     } else if (targetState === 'error') {
       setAnalysis(null);
@@ -629,13 +814,18 @@ export default function App() {
     }
   };
 
-  const showAnalysisDashboard = Boolean(
-    analysis &&
-      !isAnalyzing &&
-      !analysisError &&
-      sourceText.trim().length > 0 &&
-      analysis.sourceText === sourceText.trim()
-  );
+  // Strictly expose only real generated analysis matching the active source document
+  const activeAnalysis = useMemo(() => {
+    if (
+      !analysis ||
+      isDemoPreviewOutput ||
+      sourceText.trim().length === 0 ||
+      analysis.sourceText !== sourceText.trim()
+    ) {
+      return null;
+    }
+    return analysis;
+  }, [analysis, isDemoPreviewOutput, sourceText]);
 
   return (
     <div id="home" className="min-h-screen flex flex-col bg-white text-slate-900">
@@ -650,111 +840,112 @@ export default function App() {
         />
       </div>
 
-      <Navbar activeSection={activeSection} onGetStarted={scrollToWorkspaceAndFocus} />
+      <Navbar
+        activePage={activePage}
+        historyCount={history.length}
+        onNavigate={navigateToPage}
+        onStartSummarizing={scrollToWorkspaceAndFocus}
+      />
 
       <main className="flex-1">
-        <HeroSection onStartSummarizing={scrollToWorkspaceAndFocus} />
-
-        <SummarizationWorkspace
-          textareaRef={textareaRef}
-          sourceText={sourceText}
-          onSourceTextChange={handleSourceTextChange}
-          onClearText={handleClearText}
-          onInsertSample={handleInsertSample}
-          summaryLength={summaryLength}
-          onLengthChange={handleLengthChange}
-          perspective={perspective}
-          onPerspectiveChange={handlePerspectiveChange}
-          outputState={outputState}
-          activePreviewState={activePreviewState}
-          validationError={validationError}
-          validationMessage={validationMessage}
-          streamingText={streamingText}
-          summaryParagraphs={summaryParagraphs}
-          summaryMeta={summaryMeta}
-          errorMessage={errorMessage}
-          rateLimitSeconds={rateLimitSeconds}
-          rateLimitMessage={rateLimitMessage}
-          wordsCount={wordsCount}
-          charsCount={charsCount}
-          readingMinutes={readingMinutes}
-          isDemoContent={isDemoContent}
-          isDemoPreviewOutput={isDemoPreviewOutput}
-          onSummarize={() => void runSummarization()}
-          onSelectPreviewState={handleSelectPreviewState}
-          onCopiedSummary={() => addToast('Summary copied to clipboard', 'success')}
-          onCopyError={() => addToast('Unable to copy automatically in this browser', 'error')}
-        />
-
-        {outputState === 'success' &&
-          isAnalyzing &&
-          !analysisError &&
-          sourceText.trim().length > 0 && (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
-              <div
-                role="status"
-                aria-live="polite"
-                className="briefly-fade-in rounded-lg border border-violet-200/80 bg-violet-50/50 px-4 py-3 flex items-center gap-2.5"
-              >
-                <Loader2
-                  className="w-4 h-4 text-violet-700 shrink-0 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-                <span className="text-xs sm:text-sm font-medium text-slate-700">
-                  Finalizing Insight Trace, Actionable Intelligence, and Smart Study Mode...
-                </span>
-              </div>
-            </div>
-          )}
-
-        {outputState === 'success' &&
-          analysisError &&
-          !isAnalyzing &&
-          sourceText.trim().length > 0 && (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
-              <div
-                role="alert"
-                className="briefly-fade-up rounded-lg border border-red-200 bg-red-50/50 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-              >
-                <p className="text-xs sm:text-sm text-red-900 font-medium">{analysisError}</p>
-                <button
-                  type="button"
-                  onClick={() => void runLiveAnalysis(sourceText, perspective)}
-                  className="briefly-btn-press px-3 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer"
-                >
-                  Retry Analysis
-                </button>
-              </div>
-            </div>
-          )}
-
-        {showAnalysisDashboard && analysis && (
+        {activePage === 'summarizer' && (
           <>
-            <DocumentIntelligence
-              words={wordsCount}
-              chars={charsCount}
+            <HeroSection onStartSummarizing={scrollToWorkspaceAndFocus} />
+
+            <SummarizationWorkspace
+              textareaRef={textareaRef}
+              sourceText={sourceText}
+              onSourceTextChange={handleSourceTextChange}
+              onClearText={handleClearText}
+              onInsertSample={handleInsertSample}
+              summaryLength={summaryLength}
+              onLengthChange={handleLengthChange}
+              perspective={perspective}
+              onPerspectiveChange={handlePerspectiveChange}
+              outputState={outputState}
+              activePreviewState={activePreviewState}
+              validationError={validationError}
+              validationMessage={validationMessage}
+              streamingText={streamingText}
+              summaryParagraphs={summaryParagraphs}
+              summaryMeta={summaryMeta}
+              errorMessage={errorMessage}
+              rateLimitSeconds={rateLimitSeconds}
+              rateLimitMessage={rateLimitMessage}
+              wordsCount={wordsCount}
+              charsCount={charsCount}
               readingMinutes={readingMinutes}
-              topics={analysis.topics}
-              isAnalyzing={false}
+              isDemoContent={isDemoContent}
+              isDemoPreviewOutput={isDemoPreviewOutput}
+              hasAnalysis={Boolean(activeAnalysis)}
+              isAnalyzing={isAnalyzing}
+              analysisError={analysisError}
+              onSummarize={() => void runSummarization()}
+              onViewAnalysisResults={() => navigateToPage('analysis')}
+              onOpenStudyMode={() => navigateToPage('study')}
+              onSelectPreviewState={handleSelectPreviewState}
+              onCopiedSummary={() => addToast('Summary copied to clipboard', 'success')}
+              onCopyError={() => addToast('Unable to copy automatically in this browser', 'error')}
             />
 
-            <AnalysisDashboard
-              activeTab={activeAnalysisTab}
-              onTabChange={setActiveAnalysisTab}
-              analysis={analysis}
-              isAnalyzing={false}
-              analysisError={null}
-              isDemoPreview={isDemoPreviewOutput}
-              onRetryAnalysis={() => void runLiveAnalysis(sourceText, perspective)}
-              onCopiedAction={(label) => addToast(label, 'success')}
-            />
+            <FeaturesAndHowItWorks />
           </>
         )}
 
-        <FeaturesAndHowItWorks />
+        {activePage === 'analysis' && (
+          <AnalysisResultsPage
+            sourceText={sourceText}
+            perspective={perspective}
+            summaryLength={summaryLength}
+            wordsCount={wordsCount}
+            charsCount={charsCount}
+            readingMinutes={readingMinutes}
+            analysis={activeAnalysis}
+            isAnalyzing={isAnalyzing}
+            analysisError={analysisError}
+            historyCount={history.length}
+            onGenerateAnalysis={() =>
+              void runLiveAnalysis(sourceText, perspective, activeDocumentIdRef.current, summaryLength)
+            }
+            onGoToSummarizer={() => navigateToPage('summarizer')}
+            onGoToStudyMode={() => navigateToPage('study')}
+            onGoToHistory={() => navigateToPage('history')}
+            onCopiedAction={(label) => addToast(label, 'success')}
+          />
+        )}
+
+        {activePage === 'study' && (
+          <SmartStudyModePage
+            sourceText={sourceText}
+            perspective={perspective}
+            wordsCount={wordsCount}
+            readingMinutes={readingMinutes}
+            analysis={activeAnalysis}
+            isAnalyzing={isAnalyzing}
+            analysisError={analysisError}
+            historyCount={history.length}
+            onGenerateAnalysis={() =>
+              void runLiveAnalysis(sourceText, perspective, activeDocumentIdRef.current, summaryLength)
+            }
+            onGoToSummarizer={() => navigateToPage('summarizer')}
+            onGoToAnalysis={() => navigateToPage('analysis')}
+            onGoToHistory={() => navigateToPage('history')}
+          />
+        )}
+
+        {activePage === 'history' && (
+          <HistoryPage
+            entries={history}
+            activeDocumentId={activeDocumentId}
+            onOpenEntry={handleOpenHistoryEntry}
+            onDeleteEntry={handleDeleteHistoryEntry}
+            onClearHistory={handleClearHistory}
+            onGoToSummarizer={scrollToWorkspaceAndFocus}
+          />
+        )}
       </main>
 
-      <Footer />
+      <Footer onNavigate={navigateToPage} />
 
       {/* Back to Top Control */}
       <button

@@ -21,9 +21,9 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
     if (!ok) return;
     setCopiedKey(key);
     const labelMap: Record<typeof key, string> = {
-      all: 'All action items copied to clipboard',
-      tasks: 'Tasks copied to clipboard',
-      decisions: 'Decisions copied to clipboard',
+      all: 'All actionable items copied to clipboard',
+      tasks: 'Action items copied to clipboard',
+      decisions: 'Important decisions copied to clipboard',
       recommendations: 'Recommendations copied to clipboard',
     };
     onCopied?.(labelMap[key]);
@@ -54,7 +54,7 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
     <div id="actionable-intelligence" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs sm:text-sm text-slate-600">
-          Tasks, key decisions, and strategic recommendations extracted from your source text.
+          Action items, important decisions, and strategic recommendations extracted from your source text.
         </p>
 
         <button
@@ -85,7 +85,7 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <CheckSquare className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
-              <h3 className="font-display text-sm font-semibold text-slate-900">Tasks</h3>
+              <h3 className="font-display text-sm font-semibold text-slate-900">Action Items</h3>
               <span className="font-mono text-xs text-slate-400 tabular-nums">
                 ({actions.tasks.length})
               </span>
@@ -93,7 +93,7 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
             <button
               type="button"
               disabled={actions.tasks.length === 0}
-              onClick={() => copyText(`Tasks: ${actions.tasks.join('; ')}`, 'tasks')}
+              onClick={() => copyText(`Action Items: ${actions.tasks.join('; ')}`, 'tasks')}
               className={`briefly-btn-press inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer ${
                 copiedKey === 'tasks'
                   ? 'text-emerald-700 bg-emerald-50'
@@ -135,7 +135,9 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <Scale className="w-4 h-4 text-slate-700 shrink-0" aria-hidden="true" />
-              <h3 className="font-display text-sm font-semibold text-slate-900">Decisions</h3>
+              <h3 className="font-display text-sm font-semibold text-slate-900">
+                Important Decisions
+              </h3>
               <span className="font-mono text-xs text-slate-400 tabular-nums">
                 ({actions.decisions.length})
               </span>
@@ -143,7 +145,9 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
             <button
               type="button"
               disabled={actions.decisions.length === 0}
-              onClick={() => copyText(`Decisions: ${actions.decisions.join('; ')}`, 'decisions')}
+              onClick={() =>
+                copyText(`Important Decisions: ${actions.decisions.join('; ')}`, 'decisions')
+              }
               className={`briefly-btn-press inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer ${
                 copiedKey === 'decisions'
                   ? 'text-emerald-700 bg-emerald-50'

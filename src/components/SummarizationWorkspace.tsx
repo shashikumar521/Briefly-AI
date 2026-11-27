@@ -1,11 +1,13 @@
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   Check,
   CheckCircle2,
   Clock,
   Copy,
   FileText,
+  GraduationCap,
   Loader2,
   RotateCcw,
   Sparkles,
@@ -47,7 +49,12 @@ interface SummarizationWorkspaceProps {
   readingMinutes: number;
   isDemoContent: boolean;
   isDemoPreviewOutput: boolean;
+  hasAnalysis: boolean;
+  isAnalyzing: boolean;
+  analysisError: string | null;
   onSummarize: () => void;
+  onViewAnalysisResults: () => void;
+  onOpenStudyMode: () => void;
   onSelectPreviewState: (state: PreviewState) => void;
   onCopiedSummary?: () => void;
   onCopyError?: () => void;
@@ -94,7 +101,12 @@ export function SummarizationWorkspace({
   readingMinutes,
   isDemoContent,
   isDemoPreviewOutput,
+  hasAnalysis,
+  isAnalyzing,
+  analysisError,
   onSummarize,
+  onViewAnalysisResults,
+  onOpenStudyMode,
   onSelectPreviewState,
   onCopiedSummary,
   onCopyError,
@@ -666,6 +678,66 @@ export function SummarizationWorkspace({
                 )}
               </div>
             </div>
+
+            {/* Post-Generation Action Bar: Navigate to Dedicated Analysis & Study Pages */}
+            {outputState === 'success' && (
+              <div className="briefly-fade-up pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-slate-600 min-w-0">
+                  {isAnalyzing ? (
+                    <>
+                      <Loader2
+                        className="w-3.5 h-3.5 text-violet-700 shrink-0 animate-spin motion-reduce:animate-none"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate font-medium text-slate-700">
+                        Finalizing analysis &amp; study materials...
+                      </span>
+                    </>
+                  ) : analysisError ? (
+                    <>
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden="true" />
+                      <span className="truncate font-medium text-slate-700">
+                        Summary ready · Open Analysis Results to retry extraction
+                      </span>
+                    </>
+                  ) : hasAnalysis ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                      <span className="truncate font-medium text-slate-700">
+                        Topics, Insight Trace, Actions &amp; Study Mode ready
+                      </span>
+                    </>
+                  ) : (
+                    <span className="truncate text-slate-500">
+                      Inspect evidence-backed insights, actions, and study tools
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={onOpenStudyMode}
+                    className="briefly-btn-press inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 text-violet-700" aria-hidden="true" />
+                    <span>Smart Study Mode</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onViewAnalysisResults}
+                    className="group briefly-btn-press inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg bg-violet-700 text-white text-xs font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>View Analysis Results</span>
+                    <ArrowRight
+                      className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

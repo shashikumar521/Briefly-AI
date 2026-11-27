@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-950: #0B1120;
+  --color-navy-900: #0F172A;
+  --color-navy-800: #1E293B;
+  --color-navy-600: #475569;
+  --color-navy-500: #64748B;
+
+  --color-violet-700: #5B21B6;
+  --color-violet-600: #6D28D9;
+  --color-violet-500: #7C3AED;
+  --color-violet-100: #EDE9FE;
+  --color-violet-50: #F5F3FF;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    color: var(--color-navy-900);
+    background-color: #ffffff;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
+
+@keyframes progressSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.animate-progress-sweep {
+  animation: progressSweep 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes caretBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.animate-caret {
+  animation: caretBlink 0.9s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-progress-sweep,
+  .animate-caret {
+    animation: none;
+  }
+}

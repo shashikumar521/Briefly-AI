@@ -1,0 +1,6 @@
+{
+  "name": "Briefly AI",
+  "description": "AI-powered text summarization workspace that turns long articles, notes, and documents into clear insights, evidence traces, actionable items, and study tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1441 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Briefly AI — Turn Long Text Into Clear Insights</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5a880b6861d88162===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary-glow': '#8B59E7',
+        'primary-tint': '#F7EDFF',
+        'navy-ink': '#131B2E',
+        'navy-muted': '#565E74',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'light-primary': '#5B21B6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EBDDFF',
+        'light-on-primary-container': '#250059',
+        'light-secondary': '#131B2E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EEF0FF',
+        'light-on-secondary-container': '#131B2E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#131B2E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#131B2E',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F7FC',
+        'light-surface-container': '#F3EBF8',
+        'light-surface-container-high': '#EDE5F2',
+        'light-surface-variant': '#E8DFF2',
+        'light-on-surface-variant': '#4A4453',
+        'light-outline': '#7B7485',
+        'light-outline-variant': '#E2DCEB',
+        'dark-primary': '#D3BBFF',
+        'dark-on-primary': '#3F008D',
+        'dark-primary-container': '#5B21B6',
+        'dark-on-primary-container': '#EBDDFF',
+        'dark-secondary': '#BEC6E0',
+        'dark-on-secondary': '#131B2E',
+        'dark-secondary-container': '#283044',
+        'dark-on-secondary-container': '#DAE2FD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131B2E',
+        'dark-on-background': '#F6EEFB',
+        'dark-surface': '#131B2E',
+        'dark-on-surface': '#F6EEFB',
+        'dark-surface-container-lowest': '#0D1322',
+        'dark-surface-container-low': '#1B2338',
+        'dark-surface-container': '#232B42',
+        'dark-surface-container-high': '#2C354F',
+        'dark-surface-variant': '#3F465C',
+        'dark-on-surface-variant': '#CCC3D6',
+        'dark-outline': '#958E9F',
+        'dark-outline-variant': '#3F465C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'section-lg': '80px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    @keyframes progressSweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(250%); }
+    }
+    .animate-progress-sweep {
+      animation: progressSweep 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+    }
+    @keyframes caretBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .animate-caret {
+      animation: caretBlink 0.9s steps(1) infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-progress-sweep,
+      .animate-caret {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- NAVIGATION BAR -->
+    <header id="home" class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+        <!-- Brand Logo -->
+        <a href="#home" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+          <span class="w-9 h-9 rounded bg-gradient-to-br from-light-primary to-primary-glow text-light-on-primary flex items-center justify-center shadow-sm" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="14" y2="13"></line>
+              <line x1="8" y1="17" x2="11" y2="17"></line>
+              <path d="M17.5 14.5l.7 1.4 1.4.7-1.4.7-.7 1.4-.7-1.4-1.4-.7 1.4-.7z" fill="currentColor" stroke="none"></path>
+            </svg>
+          </span>
+          <span class="font-headline text-title-lg text-light-on-surface tracking-tight" data-design-text-token="title-lg">Briefly AI</span>
+        </a>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-gutter-xl" aria-label="Primary navigation">
+          <a href="#home" class="font-label text-label-lg text-light-on-surface hover:text-light-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Home</a>
+          <a href="#how-it-works" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">How It Works</a>
+          <a href="#features" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Features</a>
+        </nav>
+
+        <!-- Desktop CTA + Mobile Menu Toggle -->
+        <div class="flex items-center gap-gutter-sm">
+          <!-- COMPONENT: button-primary -->
+          <a href="#workspace" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="hidden sm:inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-primary text-light-on-primary shadow-sm hover:bg-primary-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Get Started</span>
+          </a>
+
+          <!-- COMPONENT: button-icon -->
+          <button id="mobile-menu-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-drawer" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span id="mobile-menu-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Menu -->
+      <nav id="mobile-nav-drawer" class="hidden md:hidden border-t border-light-outline-variant bg-light-surface px-gutter-md py-gutter-md" aria-label="Mobile navigation">
+        <div class="flex flex-col gap-gutter-sm">
+          <a href="#home" class="mobile-nav-link px-gutter-sm py-gutter-sm rounded font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low" data-design-text-token="label-lg">Home</a>
+          <a href="#how-it-works" class="mobile-nav-link px-gutter-sm py-gutter-sm rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low" data-design-text-token="label-lg">How It Works</a>
+          <a href="#features" class="mobile-nav-link px-gutter-sm py-gutter-sm rounded font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low" data-design-text-token="label-lg">Features</a>
+          <a href="#workspace" class="mobile-nav-link mt-gutter-xs inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg" data-design-text-token="label-lg">Get Started</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- HERO SECTION -->
+      <section class="relative overflow-hidden bg-gradient-to-b from-primary-tint/70 via-light-surface to-light-surface pt-section pb-gutter-xl sm:pt-section-lg sm:pb-section">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+          <!-- COMPONENT: badge-status -->
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container border border-light-outline-variant">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">auto_awesome</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">AI-Powered Text Summarizer</span>
+          </span>
+
+          <!-- COMPONENT: typography-display -->
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface max-w-3xl text-balance" data-design-text-token="display-lg">Turn Long Text Into Clear Insights.</h1>
+
+          <!-- COMPONENT: typography-body -->
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty" data-design-text-token="body-lg">Summarize articles, notes and documents in seconds with AI.</p>
+        </div>
+      </section>
+
+      <!-- SUMMARIZATION WORKSPACE -->
+      <section id="workspace" class="pb-section sm:pb-section-lg">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl">
+          <div class="rounded-xl bg-light-surface border border-light-outline-variant shadow-xl overflow-hidden">
+
+            <!-- Workspace Top Utility Bar (with interactive state previewer for all 6 states) -->
+            <div class="px-gutter-md sm:px-gutter-lg py-3 bg-light-surface-container-low border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+                <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Summarization Workspace</span>
+              </div>
+
+              <!-- Interactive State Switcher -->
+              <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Preview workspace states">
+                <span class="font-label text-label-md text-light-on-surface-variant mr-gutter-xs hidden sm:inline" data-design-text-token="label-md">State:</span>
+                <button type="button" data-preview-state="empty" class="state-pill px-2.5 py-1 rounded-full font-label text-label-md bg-light-primary text-light-on-primary transition-colors duration-state-change">Empty</button>
+                <button type="button" data-preview-state="validation" class="state-pill px-2.5 py-1 rounded-full font-label text-label-md bg-light-surface text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change">Validation</button>
+                <button type="button" data-preview-state="loading" class="state-pill px-2.5 py-1 rounded-full font-label text-label-md bg-light-surface text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change">Loading</button>
+                <button type="button" data-preview-state="streaming" class="state-pill px-2.5 py-1 rounded-full font-label text-label-md bg-light-surface text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change">Streaming</button>
+                <button type="button" data-preview-state="success" class="state-pill px-2.5 py-1 rounded-full font-label text-label-md bg-light-surface text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change">Success</button>
+                <button type="button" data-preview-state="error" class="state-pill px-2.5 py-1 rounded-full font-label text-label-md bg-light-surface text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change">API Error</button>
+                <button type="button" data-preview-state="ratelimit" class="state-pill px-2.5 py-1 rounded-full font-label text-label-md bg-light-surface text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change">Rate Limit</button>
+              </div>
+            </div>
+
+            <!-- Two-Column Workspace Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-light-outline-variant">
+
+              <!-- LEFT / INPUT SECTION -->
+              <div class="p-gutter-md sm:p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <label for="source-textarea" class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Enter Your Text</label>
+                  <button id="clear-text-btn" type="button" class="inline-flex items-center gap-gutter-xs px-2.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Clear Text</span>
+                  </button>
+                </div>
+
+                <!-- Textarea -->
+                <div class="flex flex-col gap-gutter-sm flex-1" data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text">
+                  <textarea id="source-textarea" rows="10" placeholder="Paste your article, notes or any lengthy text here..." aria-describedby="char-word-counter input-validation-error" class="w-full min-h-[240px] flex-1 rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-light-surface focus:outline-none focus:ring-2 focus:ring-light-primary/20 resize-y transition-colors duration-state-change"></textarea>
+
+                  <!-- Validation Error Message (Hidden by default) -->
+                  <div id="input-validation-error" role="alert" class="hidden items-center gap-gutter-xs px-3 py-2 rounded bg-light-error-container/50 text-light-on-error-container border border-light-error/30">
+                    <span class="material-symbols-outlined text-body-md text-light-error" aria-hidden="true">error</span>
+                    <span class="font-body text-body-sm" data-design-text-token="body-sm">Please paste or enter some text before summarizing.</span>
+                  </div>
+
+                  <!-- Character & Word Counter + Sample Fill -->
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <span id="char-word-counter" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">0 words · 0 characters</span>
+                    <button id="insert-sample-btn" type="button" class="font-label text-label-md text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded">
+                      Try sample article
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Controls Row: Summary Length + Multi-Perspective Audience + Summarize Button -->
+                <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-md">
+                  <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+                    <div class="flex flex-col gap-gutter-xs">
+                      <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Summary Length</span>
+                      <div class="inline-flex p-1 rounded bg-light-surface-container-low border border-light-outline-variant" role="radiogroup" aria-label="Summary Length">
+                        <button type="button" data-length="short" role="radio" aria-checked="false" class="length-option px-3 py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Short</button>
+                        <button type="button" data-length="medium" role="radio" aria-checked="true" class="length-option px-3 py-1.5 rounded-sm font-label text-label-md bg-light-surface text-light-primary shadow-sm border border-light-outline-variant transition-colors duration-state-change">Medium</button>
+                        <button type="button" data-length="detailed" role="radio" aria-checked="false" class="length-option px-3 py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Detailed</button>
+                      </div>
+                    </div>
+
+                    <div class="flex flex-col gap-gutter-xs">
+                      <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Perspective</span>
+                      <div class="inline-flex p-1 rounded bg-light-surface-container-low border border-light-outline-variant" role="radiogroup" aria-label="Audience Perspective">
+                        <button type="button" data-perspective="student" role="radio" aria-checked="false" class="perspective-option px-3 py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Student</button>
+                        <button type="button" data-perspective="researcher" role="radio" aria-checked="false" class="perspective-option px-3 py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Researcher</button>
+                        <button type="button" data-perspective="professional" role="radio" aria-checked="true" class="perspective-option px-3 py-1.5 rounded-sm font-label text-label-md bg-light-surface text-light-primary shadow-sm border border-light-outline-variant transition-colors duration-state-change">Professional</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- COMPONENT: button-with-icon -->
+                  <button id="summarize-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full sm:w-auto sm:self-end inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-gradient-to-r from-light-primary to-primary-glow text-light-on-primary shadow-md hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 active:scale-[0.99] transition-opacity duration-state-change ease-state-change">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+                    <span class="font-label text-label-lg" data-design-text-token="label-lg">Summarize with AI</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- RIGHT / OUTPUT SECTION -->
+              <div class="p-gutter-md sm:p-gutter-lg lg:p-gutter-xl bg-light-surface-container-low/50 flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">AI Summary</h2>
+                    <span id="output-status-badge" class="hidden"></span>
+                  </div>
+
+                  <!-- COMPONENT: button-secondary -->
+                  <button id="copy-summary-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" disabled class="inline-flex items-center justify-center gap-gutter-xs px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface disabled:bg-light-surface-container-low disabled:text-light-on-surface-variant disabled:cursor-not-allowed hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+                    <span id="copy-icon" class="material-symbols-outlined text-body-md" aria-hidden="true">content_copy</span>
+                    <span id="copy-label" class="font-label text-label-md" data-design-text-token="label-md">Copy Summary</span>
+                  </button>
+                </div>
+
+                <!-- Output Container -->
+                <div class="flex-1 min-h-[300px] rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col justify-between">
+
+                  <!-- 1. EMPTY STATE -->
+                  <div id="state-empty" class="flex-1 flex flex-col items-center justify-center text-center py-gutter-xl gap-gutter-md">
+                    <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-primary-tint to-light-primary-container flex items-center justify-center text-light-primary border border-light-outline-variant">
+                      <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="8" y1="13" x2="14" y2="13"></line>
+                        <line x1="8" y1="17" x2="11" y2="17"></line>
+                        <path d="M18 14l.8 1.6 1.6.8-1.6.8-.8 1.6-.8-1.6-1.6-.8 1.6-.8z" fill="currentColor" stroke="none"></path>
+                      </svg>
+                    </div>
+                    <div class="flex flex-col gap-gutter-xs max-w-xs">
+                      <p class="font-body text-body-md text-light-on-surface text-balance" data-design-text-token="body-md">Your summarized content will appear here.</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant text-pretty" data-design-text-token="body-sm">Choose a summary length and click Summarize with AI to distill key insights.</p>
+                    </div>
+                  </div>
+
+                  <!-- 2. LOADING STATE -->
+                  <div id="state-loading" class="hidden flex-1 flex flex-col justify-center gap-gutter-lg py-gutter-xl">
+                    <div class="flex items-center gap-gutter-sm text-light-primary">
+                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+                      <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Analyzing key points...</span>
+                    </div>
+                    <!-- Animated Progress Bar -->
+                    <div class="w-full h-2 rounded-full bg-light-primary-container overflow-hidden" role="progressbar" aria-label="Generating summary">
+                      <div class="w-2/5 h-full rounded-full bg-gradient-to-r from-light-primary to-primary-glow animate-progress-sweep"></div>
+                    </div>
+                    <!-- Subtle Skeleton Lines -->
+                    <div class="flex flex-col gap-gutter-sm pt-gutter-sm" aria-hidden="true">
+                      <div class="h-3.5 w-11/12 rounded bg-light-surface-container"></div>
+                      <div class="h-3.5 w-full rounded bg-light-surface-container"></div>
+                      <div class="h-3.5 w-4/5 rounded bg-light-surface-container"></div>
+                    </div>
+                  </div>
+
+                  <!-- 3. STREAMING STATE -->
+                  <div id="state-streaming" class="hidden flex-1 flex flex-col gap-gutter-md">
+                    <div class="flex items-center gap-gutter-xs">
+                      <span class="inline-flex items-center gap-gutter-xs px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+                        <span class="material-symbols-outlined text-body-sm" aria-hidden="true">bolt</span>
+                        <span data-design-text-token="label-md">Streaming response</span>
+                      </span>
+                    </div>
+                    <p class="font-body text-body-md text-light-on-surface leading-relaxed max-w-prose">
+                      <span id="streaming-text"></span><span class="inline-block w-2 h-4 ml-0.5 bg-light-primary align-middle animate-caret" aria-hidden="true"></span>
+                    </p>
+                  </div>
+
+                  <!-- 4. SUCCESSFUL SUMMARY STATE -->
+                  <div id="state-success" class="hidden flex-1 flex flex-col justify-between gap-gutter-md">
+                    <div class="flex flex-col gap-gutter-md">
+                      <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+                        <!-- COMPONENT: badge-success -->
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-2.5 py-1 rounded-full bg-success-container text-on-success-container">
+                          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">check_circle</span>
+                          <span class="font-label text-label-md" data-design-text-token="label-md">Summary Ready</span>
+                        </span>
+                        <span id="summary-meta-pill" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Professional · Medium · 68% shorter</span>
+                      </div>
+
+                      <div id="summary-content" class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface max-w-prose text-pretty">
+                        <!-- Populated dynamically -->
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 5. API ERROR STATE -->
+                  <div id="state-error" class="hidden flex-1 flex flex-col items-center justify-center text-center py-gutter-xl gap-gutter-md">
+                    <div class="w-14 h-14 rounded-full bg-light-error-container text-light-error flex items-center justify-center">
+                      <span class="material-symbols-outlined text-headline-md" aria-hidden="true">error</span>
+                    </div>
+                    <div class="flex flex-col gap-gutter-xs max-w-sm">
+                      <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Unable to generate summary</h3>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">The AI service returned an unexpected error. Please verify your input and try again.</p>
+                    </div>
+                    <button id="retry-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">refresh</span>
+                      <span data-design-text-token="label-lg">Try Again</span>
+                    </button>
+                  </div>
+
+                  <!-- 6. RATE LIMIT EXCEEDED STATE -->
+                  <div id="state-ratelimit" class="hidden flex-1 flex flex-col items-center justify-center text-center py-gutter-xl gap-gutter-md">
+                    <div class="w-14 h-14 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center border border-light-outline-variant">
+                      <span class="material-symbols-outlined text-headline-md" aria-hidden="true">hourglass_top</span>
+                    </div>
+                    <div class="flex flex-col gap-gutter-xs max-w-sm">
+                      <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Rate limit exceeded</h3>
+                      <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">You have reached the temporary request limit. Please wait a few seconds before summarizing again.</p>
+                    </div>
+                    <div class="inline-flex items-center gap-gutter-sm">
+                      <span class="px-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Retry in 15s</span>
+                      <button id="ratelimit-retry-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">refresh</span>
+                        <span data-design-text-token="label-lg">Retry Now</span>
+                      </button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DOCUMENT INTELLIGENCE -->
+      <section id="document-intelligence" class="pb-section">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Document Intelligence</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Live structural metrics and extracted topics from your source text.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+            <!-- Word Count -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Word Count</span>
+                <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">article</span>
+              </div>
+              <p id="doc-stat-words" class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">112</p>
+            </article>
+
+            <!-- Character Count -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Characters</span>
+                <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">pin</span>
+              </div>
+              <p id="doc-stat-chars" class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">796</p>
+            </article>
+
+            <!-- Estimated Reading Time -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col justify-between gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Reading Time</span>
+                <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">schedule</span>
+              </div>
+              <p id="doc-stat-reading" class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">1 min</p>
+            </article>
+
+            <!-- Key Topics -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="col-span-2 lg:col-span-1 p-gutter-md rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Key Topics</span>
+                <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">sell</span>
+              </div>
+              <div id="doc-stat-topics" class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md" data-design-text-token="label-md">Solar Microgrids</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Grid Resilience</span>
+                <span class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Energy Policy</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSIGHT TRACE (EVIDENCE-LINKED INSIGHTS) -->
+      <section id="insight-trace" class="py-section sm:py-section-lg bg-light-surface-container-low border-t border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm max-w-2xl">
+            <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Insight Trace</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Every AI-generated insight links directly back to its supporting evidence in your original text.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+            <!-- Left Column: Evidence-Linked Insight Cards -->
+            <div class="flex flex-col gap-gutter-md">
+              <!-- Insight 1 -->
+              <article data-insight-id="1" class="insight-card p-gutter-lg rounded-lg bg-light-surface border-2 border-light-primary shadow-sm flex flex-col gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md" data-design-text-token="label-md">Key Finding</span>
+                  <button type="button" data-source-target="1" class="view-source-btn inline-flex items-center gap-gutter-xs px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">visibility</span>
+                    <span data-design-text-token="label-md">View Source</span>
+                  </button>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">Distributed solar microgrids cut transmission losses by up to 34% while strengthening outage resilience during severe weather.</p>
+              </article>
+
+              <!-- Insight 2 -->
+              <article data-insight-id="2" class="insight-card p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Important Fact</span>
+                  <button type="button" data-source-target="2" class="view-source-btn inline-flex items-center gap-gutter-xs px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">visibility</span>
+                    <span data-design-text-token="label-md">View Source</span>
+                  </button>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">Across 42 regional deployments, upfront installation costs were recovered within 4.5 years via lower peak-demand tariffs.</p>
+              </article>
+
+              <!-- Insight 3 -->
+              <article data-insight-id="3" class="insight-card p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md" data-design-text-token="label-md">Recommendation</span>
+                  <button type="button" data-source-target="3" class="view-source-btn inline-flex items-center gap-gutter-xs px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">visibility</span>
+                    <span data-design-text-token="label-md">View Source</span>
+                  </button>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">Pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software instead of long-distance lines.</p>
+              </article>
+
+              <!-- Insight 4 -->
+              <article data-insight-id="4" class="insight-card p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm flex flex-col gap-gutter-sm transition-colors duration-state-change">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center gap-gutter-xs px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md" data-design-text-token="label-md">Conclusion</span>
+                  <button type="button" data-source-target="4" class="view-source-btn inline-flex items-center gap-gutter-xs px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-low text-light-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">visibility</span>
+                    <span data-design-text-token="label-md">View Source</span>
+                  </button>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface text-pretty" data-design-text-token="body-md">Updated interconnection standards are accelerating permitting for shared neighborhood energy systems.</p>
+              </article>
+            </div>
+
+            <!-- Right Column: Supporting Source Passage -->
+            <div class="rounded-lg bg-light-surface border border-light-outline-variant shadow-sm p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">fact_check</span>
+                  <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Supporting Source Passage</h3>
+                </div>
+                <span id="trace-active-label" class="font-mono text-mono-sm text-light-primary" data-design-text-token="mono-sm">Insight #1 selected</span>
+              </div>
+
+              <p class="font-body text-body-md text-light-on-surface-variant leading-relaxed text-pretty" data-design-text-token="body-md">
+                <span data-passage-id="1" class="source-passage rounded px-1 py-0.5 bg-light-primary-container text-light-on-primary-container font-medium transition-colors duration-state-change">Recent advances in distributed solar microgrids have enabled rural municipalities to reduce transmission losses by up to 34% while improving grid resilience during severe weather events.</span>
+                <span data-passage-id="3" class="source-passage rounded px-1 py-0.5 transition-colors duration-state-change">Unlike centralized power plants that rely on long-distance high-voltage lines, community microgrids pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software.</span>
+                <span data-passage-id="2" class="source-passage rounded px-1 py-0.5 transition-colors duration-state-change">Researchers at the Energy Systems Institute analyzed 42 regional deployments over three years and found that upfront installation costs were offset within 4.5 years through lower peak-demand tariffs and reduced outage downtime.</span>
+                <span data-passage-id="4" class="source-passage rounded px-1 py-0.5 transition-colors duration-state-change">Policymakers are now updating interconnection standards to accelerate permitting for shared neighborhood energy systems.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIONABLE INTELLIGENCE -->
+      <section id="actionable-intelligence" class="py-section sm:py-section-lg bg-light-surface border-t border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm max-w-2xl">
+              <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Actionable Intelligence</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Tasks, decisions, and strategic recommendations automatically extracted from your text.</p>
+            </div>
+            <button id="copy-all-actions-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+              <span id="copy-all-actions-icon" class="material-symbols-outlined text-body-md" aria-hidden="true">content_copy</span>
+              <span id="copy-all-actions-label" data-design-text-token="label-lg">Copy All Actions</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <!-- Tasks Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm">
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-9 h-9 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">task_alt</span>
+                    </span>
+                    <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Tasks</h3>
+                  </div>
+                  <button type="button" data-copy-text="Tasks: Audit local interconnection permitting rules; Model 4.5-year payback with peak-demand tariffs." class="copy-action-btn inline-flex items-center gap-1 px-2 py-1 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">content_copy</span>
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                  <li class="flex items-start gap-gutter-xs">
+                    <span class="material-symbols-outlined text-body-md text-light-primary mt-0.5" aria-hidden="true">check_small</span>
+                    <span>Audit updated interconnection standards for neighborhood permitting.</span>
+                  </li>
+                  <li class="flex items-start gap-gutter-xs">
+                    <span class="material-symbols-outlined text-body-md text-light-primary mt-0.5" aria-hidden="true">check_small</span>
+                    <span>Model 4.5-year cost recovery against peak-demand tariff savings.</span>
+                  </li>
+                </ul>
+              </div>
+            </article>
+
+            <!-- Decisions Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm">
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-9 h-9 rounded-md bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">gavel</span>
+                    </span>
+                    <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Decisions</h3>
+                  </div>
+                  <button type="button" data-copy-text="Decisions: Prioritize localized solar + battery microgrids over high-voltage line expansion." class="copy-action-btn inline-flex items-center gap-1 px-2 py-1 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">content_copy</span>
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                  <li class="flex items-start gap-gutter-xs">
+                    <span class="material-symbols-outlined text-body-md text-light-secondary mt-0.5" aria-hidden="true">arrow_right</span>
+                    <span>Prioritize community microgrids over long-distance high-voltage expansion.</span>
+                  </li>
+                  <li class="flex items-start gap-gutter-xs">
+                    <span class="material-symbols-outlined text-body-md text-light-secondary mt-0.5" aria-hidden="true">arrow_right</span>
+                    <span>Include automated load-balancing software in baseline deployment specs.</span>
+                  </li>
+                </ul>
+              </div>
+            </article>
+
+            <!-- Recommendations Card -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm">
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-9 h-9 rounded-md bg-success-container text-on-success-container flex items-center justify-center">
+                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">lightbulb</span>
+                    </span>
+                    <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Recommendations</h3>
+                  </div>
+                  <button type="button" data-copy-text="Recommendations: Co-locate rooftop PV with battery storage to cut transmission losses by up to 34%." class="copy-action-btn inline-flex items-center gap-1 px-2 py-1 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">content_copy</span>
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                  <li class="flex items-start gap-gutter-xs">
+                    <span class="material-symbols-outlined text-body-md text-success mt-0.5" aria-hidden="true">auto_awesome</span>
+                    <span>Co-locate rooftop PV and battery storage in storm-prone rural municipalities.</span>
+                  </li>
+                  <li class="flex items-start gap-gutter-xs">
+                    <span class="material-symbols-outlined text-body-md text-success mt-0.5" aria-hidden="true">auto_awesome</span>
+                    <span>Target shared neighborhood systems to accelerate permitting approval.</span>
+                  </li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- SMART STUDY MODE -->
+      <section id="smart-study-mode" class="py-section sm:py-section-lg bg-light-surface-container-low border-t border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-sm max-w-2xl">
+              <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Smart Study Mode</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Turn your pasted reading into revision notes, interactive flashcards, and a comprehension quiz.</p>
+            </div>
+
+            <!-- Study Mode Tabs -->
+            <div class="inline-flex p-1 rounded bg-light-surface border border-light-outline-variant" role="tablist" aria-label="Smart Study Mode tools">
+              <button type="button" role="tab" aria-selected="true" data-study-tab="notes" class="study-tab-btn px-3 py-1.5 rounded-sm font-label text-label-md bg-light-primary text-light-on-primary transition-colors duration-state-change">Revision Notes</button>
+              <button type="button" role="tab" aria-selected="false" data-study-tab="flashcards" class="study-tab-btn px-3 py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Flashcards</button>
+              <button type="button" role="tab" aria-selected="false" data-study-tab="quiz" class="study-tab-btn px-3 py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Quiz</button>
+            </div>
+          </div>
+
+          <!-- 1. REVISION NOTES PANEL -->
+          <div id="study-panel-notes" class="study-panel rounded-xl bg-light-surface border border-light-outline-variant shadow-sm p-gutter-lg sm:p-gutter-xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+              <div class="flex flex-col gap-gutter-sm">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Core Concepts</h3>
+                <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                  <li><strong class="text-light-on-surface">Distributed Solar Microgrids:</strong> Local energy networks combining rooftop solar PV, battery storage, and automated load-balancing.</li>
+                  <li><strong class="text-light-on-surface">Efficiency Gain:</strong> Reduces long-distance transmission losses by up to 34% compared to centralized high-voltage grids.</li>
+                </ul>
+              </div>
+              <div class="flex flex-col gap-gutter-sm">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Evidence &amp; Economics</h3>
+                <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                  <li><strong class="text-light-on-surface">Payback Period:</strong> 4.5 years across 42 regional deployments studied over 3 years.</li>
+                  <li><strong class="text-light-on-surface">Value Drivers:</strong> Lower peak-demand tariffs, reduced outage downtime, and streamlined interconnection permitting.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. FLASHCARDS PANEL -->
+          <div id="study-panel-flashcards" class="study-panel hidden flex-col items-center gap-gutter-lg">
+            <div class="w-full max-w-2xl rounded-xl bg-light-surface border border-light-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-lg">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="flashcard-counter" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Card 1 of 3</span>
+                <span id="flashcard-side-badge" class="px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md" data-design-text-token="label-md">Question</span>
+              </div>
+
+              <div class="min-h-[140px] flex items-center justify-center text-center px-gutter-md">
+                <p id="flashcard-text" class="font-headline text-headline-md text-light-on-surface text-balance" data-design-text-token="headline-md">By how much do distributed solar microgrids reduce transmission losses?</p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
+                <button id="flashcard-prev-btn" type="button" class="inline-flex items-center gap-gutter-xs px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+                  <span>Previous</span>
+                </button>
+                <button id="flashcard-flip-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded bg-light-primary text-light-on-primary hover:bg-primary-glow font-label text-label-lg transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">flip</span>
+                  <span id="flashcard-flip-label">Reveal Answer</span>
+                </button>
+                <button id="flashcard-next-btn" type="button" class="inline-flex items-center gap-gutter-xs px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low font-label text-label-md">
+                  <span>Next</span>
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. QUIZ PANEL -->
+          <div id="study-panel-quiz" class="study-panel hidden rounded-xl bg-light-surface border border-light-outline-variant shadow-sm p-gutter-lg sm:p-gutter-xl flex-col gap-gutter-lg">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+              <span id="quiz-progress" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Question 1 of 2</span>
+              <span id="quiz-score-badge" class="px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Score: 0 / 2</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md">
+              <h3 id="quiz-question" class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">How long did it take for the 42 regional microgrid deployments to offset their upfront installation costs?</h3>
+              <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <!-- Options populated by script -->
+              </div>
+              <div id="quiz-explanation" class="hidden p-gutter-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex items-start gap-gutter-sm">
+                <span id="quiz-explanation-icon" class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">info</span>
+                <p id="quiz-explanation-text" class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md"></p>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="quiz-next-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded bg-light-secondary text-light-on-secondary hover:opacity-90 font-label text-label-lg">
+                <span id="quiz-next-label">Next Question</span>
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- FEATURES SECTION -->
+      <section id="features" class="py-section sm:py-section-lg bg-light-surface-container-low border-y border-light-outline-variant">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm max-w-2xl">
+            <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Built for Clarity and Speed</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Everything you need to distill dense reading into actionable takeaways without clutter.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+            <!-- Feature 1 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col gap-gutter-md p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm">
+              <div class="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Smart AI Summarization</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Identifies core arguments, findings, and supporting facts while preserving original context.</p>
+              </div>
+            </article>
+
+            <!-- Feature 2 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col gap-gutter-md p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm">
+              <div class="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">tune</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Multiple Summary Lengths</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Switch effortlessly between Short, Medium, and Detailed outputs to match your reading goal.</p>
+              </div>
+            </article>
+
+            <!-- Feature 3 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col gap-gutter-md p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm">
+              <div class="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bolt</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Real-Time Streaming</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Watch insights appear word by word as they are generated, so you can start reading right away.</p>
+              </div>
+            </article>
+
+            <!-- Feature 4 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col gap-gutter-md p-gutter-lg rounded-lg bg-light-surface border border-light-outline-variant shadow-sm">
+              <div class="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_copy</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">One-Click Copy</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Copy your formatted summary to the clipboard in a single click for notes, docs, or emails.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOW IT WORKS SECTION -->
+      <section id="how-it-works" class="py-section sm:py-section-lg bg-light-surface">
+        <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-sm max-w-2xl">
+            <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">How It Works</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">From dense paragraphs to clear takeaways in three simple steps.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <!-- Step 1 -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full flex flex-col gap-gutter-md p-gutter-lg rounded-lg bg-light-surface-container-low border border-light-outline-variant">
+              <span class="w-9 h-9 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-lg flex items-center justify-center" data-design-text-token="label-lg">1</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Paste your text</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Drop in an article, research report, or study notes into the workspace editor.</p>
+              </div>
+            </article>
+
+            <!-- Step 2 -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full flex flex-col gap-gutter-md p-gutter-lg rounded-lg bg-light-surface-container-low border border-light-outline-variant">
+              <span class="w-9 h-9 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-lg flex items-center justify-center" data-design-text-token="label-lg">2</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Choose summary length</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Select Short for a quick overview, Medium for balanced context, or Detailed for depth.</p>
+              </div>
+            </article>
+
+            <!-- Step 3 -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full flex flex-col gap-gutter-md p-gutter-lg rounded-lg bg-light-surface-container-low border border-light-outline-variant">
+              <span class="w-9 h-9 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg flex items-center justify-center" data-design-text-token="label-lg">3</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Get your AI-generated summary</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Read the structured insights as they stream in and copy them with one click.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-light-secondary text-light-on-secondary py-section">
+      <div class="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-sm max-w-md">
+          <div class="inline-flex items-center gap-gutter-sm">
+            <span class="w-8 h-8 rounded bg-gradient-to-br from-light-primary to-primary-glow text-light-on-primary flex items-center justify-center" aria-hidden="true">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <path d="M17.5 14.5l.7 1.4 1.4.7-1.4.7-.7 1.4-.7-1.4-1.4-.7 1.4-.7z" fill="currentColor" stroke="none"></path>
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-light-on-secondary" data-design-text-token="title-lg">Briefly AI</span>
+          </div>
+          <p class="font-body text-body-sm text-dark-secondary" data-design-text-token="body-sm">
+            AI-powered text summarization built for students, professionals, and researchers who value clarity and speed.
+          </p>
+        </div>
+
+        <p class="font-body text-body-sm text-dark-secondary" data-design-text-token="body-sm">
+          © 2026 Briefly AI. All rights reserved.
+        </p>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const mobileToggle = document.getElementById('mobile-menu-toggle');
+      const mobileDrawer = document.getElementById('mobile-nav-drawer');
+      const mobileIcon = document.getElementById('mobile-menu-icon');
+
+      if (mobileToggle && mobileDrawer) {
+        mobileToggle.addEventListener('click', function () {
+          const isOpen = !mobileDrawer.classList.contains('hidden');
+          mobileDrawer.classList.toggle('hidden', isOpen);
+          mobileToggle.setAttribute('aria-expanded', String(!isOpen));
+          mobileIcon.textContent = isOpen ? 'menu' : 'close';
+        });
+
+        document.querySelectorAll('.mobile-nav-link').forEach(function (link) {
+          link.addEventListener('click', function () {
+            mobileDrawer.classList.add('hidden');
+            mobileToggle.setAttribute('aria-expanded', 'false');
+            mobileIcon.textContent = 'menu';
+          });
+        });
+      }
+
+      const textarea = document.getElementById('source-textarea');
+      const counter = document.getElementById('char-word-counter');
+      const clearBtn = document.getElementById('clear-text-btn');
+      const sampleBtn = document.getElementById('insert-sample-btn');
+      const summarizeBtn = document.getElementById('summarize-btn');
+      const retryBtn = document.getElementById('retry-btn');
+      const ratelimitRetryBtn = document.getElementById('ratelimit-retry-btn');
+      const validationMsg = document.getElementById('input-validation-error');
+      const copyBtn = document.getElementById('copy-summary-btn');
+      const copyIcon = document.getElementById('copy-icon');
+      const copyLabel = document.getElementById('copy-label');
+      const streamingTextEl = document.getElementById('streaming-text');
+      const summaryContentEl = document.getElementById('summary-content');
+      const summaryMetaPill = document.getElementById('summary-meta-pill');
+
+      const docStatWords = document.getElementById('doc-stat-words');
+      const docStatChars = document.getElementById('doc-stat-chars');
+      const docStatReading = document.getElementById('doc-stat-reading');
+
+      const statePanels = {
+        empty: document.getElementById('state-empty'),
+        loading: document.getElementById('state-loading'),
+        streaming: document.getElementById('state-streaming'),
+        success: document.getElementById('state-success'),
+        error: document.getElementById('state-error'),
+        ratelimit: document.getElementById('state-ratelimit')
+      };
+
+      const lengthButtons = document.querySelectorAll('.length-option');
+      const perspectiveButtons = document.querySelectorAll('.perspective-option');
+      const statePills = document.querySelectorAll('.state-pill');
+
+      let currentLength = 'medium';
+      let currentPerspective = 'professional';
+      let streamTimer = null;
+      let loadTimer = null;
+
+      const SAMPLE_ARTICLE = "Recent advances in distributed solar microgrids have enabled rural municipalities to reduce transmission losses by up to 34% while improving grid resilience during severe weather events. Unlike centralized power plants that rely on long-distance high-voltage lines, community microgrids pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software. Researchers at the Energy Systems Institute analyzed 42 regional deployments over three years and found that upfront installation costs were offset within 4.5 years through lower peak-demand tariffs and reduced outage downtime. Policymakers are now updating interconnection standards to accelerate permitting for shared neighborhood energy systems.";
+
+      const PERSPECTIVE_PREFIX = {
+        student: 'Study Focus: ',
+        researcher: 'Empirical Finding: ',
+        professional: ''
+      };
+
+      const PERSPECTIVE_LABEL = {
+        student: 'Student',
+        researcher: 'Researcher',
+        professional: 'Professional'
+      };
+
+      const SUMMARIES = {
+        short: {
+          meta: '81% shorter',
+          paragraphs: [
+            'Distributed solar microgrids cut transmission losses by up to 34% and strengthen outage resilience by pairing local rooftop solar with battery storage. Across 42 deployments, lower peak tariffs offset installation costs within 4.5 years.'
+          ]
+        },
+        medium: {
+          meta: '68% shorter',
+          paragraphs: [
+            'Distributed solar microgrids help rural municipalities reduce transmission losses by up to 34% and stay resilient during severe weather by keeping generation and battery storage close to end users.',
+            'A three-year study of 42 deployments showed that automated load-balancing and lower peak-demand tariffs offset upfront costs within 4.5 years, prompting policymakers to streamline permitting.'
+          ]
+        },
+        detailed: {
+          meta: '52% shorter',
+          paragraphs: [
+            'Distributed solar microgrids are emerging as a resilient alternative to centralized power plants, reducing long-distance transmission losses by up to 34% during extreme weather.',
+            'Key findings from a three-year Energy Systems Institute study of 42 regional deployments include:',
+            '• Architecture: Combines rooftop photovoltaic arrays, local battery storage, and automated load-balancing software.',
+            '• Economics: Upfront installation costs are typically recovered within 4.5 years through lower peak-demand tariffs and fewer outages.',
+            '• Policy Outlook: Regulators are updating interconnection standards to speed up neighborhood microgrid permitting.'
+          ]
+        }
+      };
+
+      function updateCounters() {
+        const text = textarea.value;
+        const trimmed = text.trim();
+        const words = trimmed ? trimmed.split(/\s+/).length : 0;
+        const chars = text.length;
+        counter.textContent = words + (words === 1 ? ' word' : ' words') + ' · ' + chars + (chars === 1 ? ' character' : ' characters');
+
+        if (docStatWords && docStatChars && docStatReading) {
+          docStatWords.textContent = String(words);
+          docStatChars.textContent = String(chars);
+          const mins = words === 0 ? 0 : Math.max(1, Math.ceil(words / 200));
+          docStatReading.textContent = mins + ' min';
+        }
+
+        if (trimmed.length > 0) {
+          hideValidationError();
+        }
+      }
+
+      function showValidationError() {
+        validationMsg.classList.remove('hidden');
+        validationMsg.classList.add('flex');
+        textarea.setAttribute('aria-invalid', 'true');
+        textarea.classList.remove('border-light-outline-variant', 'focus:border-light-primary');
+        textarea.classList.add('border-light-error', 'bg-light-error-container/20', 'focus:border-light-error');
+      }
+
+      function hideValidationError() {
+        validationMsg.classList.add('hidden');
+        validationMsg.classList.remove('flex');
+        textarea.removeAttribute('aria-invalid');
+        textarea.classList.add('border-light-outline-variant', 'focus:border-light-primary');
+        textarea.classList.remove('border-light-error', 'bg-light-error-container/20', 'focus:border-light-error');
+      }
+
+      function setActivePill(stateName) {
+        statePills.forEach(function (pill) {
+          const isMatch = pill.getAttribute('data-preview-state') === stateName;
+          pill.classList.toggle('bg-light-primary', isMatch);
+          pill.classList.toggle('text-light-on-primary', isMatch);
+          pill.classList.toggle('bg-light-surface', !isMatch);
+          pill.classList.toggle('text-light-on-surface-variant', !isMatch);
+          pill.classList.toggle('border', !isMatch);
+          pill.classList.toggle('border-light-outline-variant', !isMatch);
+        });
+      }
+
+      function clearTimers() {
+        if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
+        if (streamTimer) { clearInterval(streamTimer); streamTimer = null; }
+      }
+
+      function showOutputState(stateName) {
+        clearTimers();
+        Object.keys(statePanels).forEach(function (key) {
+          statePanels[key].classList.toggle('hidden', key !== stateName);
+          statePanels[key].classList.toggle('flex', key === stateName);
+        });
+        copyBtn.disabled = stateName !== 'success';
+        if (stateName !== 'success') {
+          copyIcon.textContent = 'content_copy';
+          copyLabel.textContent = 'Copy Summary';
+        }
+      }
+
+      function renderSuccessSummary(lengthKey) {
+        const data = SUMMARIES[lengthKey] || SUMMARIES.medium;
+        const lengthLabel = lengthKey.charAt(0).toUpperCase() + lengthKey.slice(1);
+        summaryMetaPill.textContent = PERSPECTIVE_LABEL[currentPerspective] + ' · ' + lengthLabel + ' · ' + data.meta;
+        summaryContentEl.innerHTML = '';
+        data.paragraphs.forEach(function (p, idx) {
+          const el = document.createElement('p');
+          el.textContent = idx === 0 ? PERSPECTIVE_PREFIX[currentPerspective] + p : p;
+          summaryContentEl.appendChild(el);
+        });
+      }
+
+      function startStreamingPreview(onComplete) {
+        const data = SUMMARIES[currentLength] || SUMMARIES.medium;
+        const fullText = PERSPECTIVE_PREFIX[currentPerspective] + data.paragraphs.join(' ');
+        const words = fullText.split(' ');
+        let idx = 0;
+        streamingTextEl.textContent = '';
+        showOutputState('streaming');
+        setActivePill('streaming');
+
+        streamTimer = setInterval(function () {
+          idx += 2;
+          streamingTextEl.textContent = words.slice(0, idx).join(' ');
+          if (idx >= words.length) {
+            clearInterval(streamTimer);
+            streamTimer = null;
+            if (onComplete) onComplete();
+          }
+        }, 65);
+      }
+
+      function runSummarizationFlow() {
+        if (!textarea.value.trim()) {
+          showValidationError();
+          setActivePill('validation');
+          textarea.focus();
+          return;
+        }
+        hideValidationError();
+        showOutputState('loading');
+        setActivePill('loading');
+
+        loadTimer = setTimeout(function () {
+          startStreamingPreview(function () {
+            renderSuccessSummary(currentLength);
+            showOutputState('success');
+            setActivePill('success');
+          });
+        }, 900);
+      }
+
+      textarea.addEventListener('input', updateCounters);
+
+      clearBtn.addEventListener('click', function () {
+        textarea.value = '';
+        hideValidationError();
+        updateCounters();
+        showOutputState('empty');
+        setActivePill('empty');
+      });
+
+      sampleBtn.addEventListener('click', function () {
+        textarea.value = SAMPLE_ARTICLE;
+        hideValidationError();
+        updateCounters();
+      });
+
+      lengthButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentLength = btn.getAttribute('data-length');
+          lengthButtons.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-checked', String(active));
+            b.classList.toggle('bg-light-surface', active);
+            b.classList.toggle('text-light-primary', active);
+            b.classList.toggle('shadow-sm', active);
+            b.classList.toggle('border', active);
+            b.classList.toggle('border-light-outline-variant', active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+          });
+          if (!statePanels.success.classList.contains('hidden')) {
+            renderSuccessSummary(currentLength);
+          }
+        });
+      });
+
+      perspectiveButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentPerspective = btn.getAttribute('data-perspective');
+          perspectiveButtons.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-checked', String(active));
+            b.classList.toggle('bg-light-surface', active);
+            b.classList.toggle('text-light-primary', active);
+            b.classList.toggle('shadow-sm', active);
+            b.classList.toggle('border', active);
+            b.classList.toggle('border-light-outline-variant', active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+          });
+          if (!statePanels.success.classList.contains('hidden')) {
+            renderSuccessSummary(currentLength);
+          }
+        });
+      });
+
+      summarizeBtn.addEventListener('click', runSummarizationFlow);
+      retryBtn.addEventListener('click', runSummarizationFlow);
+      if (ratelimitRetryBtn) {
+        ratelimitRetryBtn.addEventListener('click', runSummarizationFlow);
+      }
+
+      copyBtn.addEventListener('click', function () {
+        const text = summaryContentEl.innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        copyIcon.textContent = 'check';
+        copyLabel.textContent = 'Copied';
+        setTimeout(function () {
+          copyIcon.textContent = 'content_copy';
+          copyLabel.textContent = 'Copy Summary';
+        }, 1800);
+      });
+
+      statePills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          const targetState = pill.getAttribute('data-preview-state');
+          setActivePill(targetState);
+          if (targetState === 'validation') {
+            textarea.value = '';
+            updateCounters();
+            showValidationError();
+            showOutputState('empty');
+            setActivePill('validation');
+            return;
+          }
+          hideValidationError();
+          if (targetState === 'empty') {
+            showOutputState('empty');
+          } else {
+            if (!textarea.value.trim()) {
+              textarea.value = SAMPLE_ARTICLE;
+              updateCounters();
+            }
+            if (targetState === 'loading') {
+              showOutputState('loading');
+            } else if (targetState === 'streaming') {
+              const data = SUMMARIES[currentLength] || SUMMARIES.medium;
+              const previewWords = (PERSPECTIVE_PREFIX[currentPerspective] + data.paragraphs[0]).split(' ').slice(0, 18).join(' ');
+              showOutputState('streaming');
+              streamingTextEl.textContent = previewWords;
+            } else if (targetState === 'success') {
+              renderSuccessSummary(currentLength);
+              showOutputState('success');
+            } else if (targetState === 'error') {
+              showOutputState('error');
+            } else if (targetState === 'ratelimit') {
+              showOutputState('ratelimit');
+            }
+          }
+        });
+      });
+
+      // INSIGHT TRACE: View Source highlighting
+      const viewSourceBtns = document.querySelectorAll('.view-source-btn');
+      const insightCards = document.querySelectorAll('.insight-card');
+      const sourcePassages = document.querySelectorAll('.source-passage');
+      const traceActiveLabel = document.getElementById('trace-active-label');
+
+      viewSourceBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const targetId = btn.getAttribute('data-source-target');
+          insightCards.forEach(function (card) {
+            const active = card.getAttribute('data-insight-id') === targetId;
+            card.classList.toggle('border-2', active);
+            card.classList.toggle('border-light-primary', active);
+            card.classList.toggle('border', !active);
+            card.classList.toggle('border-light-outline-variant', !active);
+          });
+          sourcePassages.forEach(function (span) {
+            const active = span.getAttribute('data-passage-id') === targetId;
+            span.classList.toggle('bg-light-primary-container', active);
+            span.classList.toggle('text-light-on-primary-container', active);
+            span.classList.toggle('font-medium', active);
+          });
+          if (traceActiveLabel) {
+            traceActiveLabel.textContent = 'Insight #' + targetId + ' selected';
+          }
+        });
+      });
+
+      // ACTIONABLE INTELLIGENCE: Copy buttons
+      document.querySelectorAll('.copy-action-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const text = btn.getAttribute('data-copy-text') || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+          }
+          const labelSpan = btn.querySelector('span:last-child');
+          if (labelSpan) {
+            labelSpan.textContent = 'Copied';
+            setTimeout(function () { labelSpan.textContent = 'Copy'; }, 1500);
+          }
+        });
+      });
+
+      const copyAllActionsBtn = document.getElementById('copy-all-actions-btn');
+      const copyAllActionsLabel = document.getElementById('copy-all-actions-label');
+      if (copyAllActionsBtn && copyAllActionsLabel) {
+        copyAllActionsBtn.addEventListener('click', function () {
+          const allText = Array.from(document.querySelectorAll('.copy-action-btn')).map(function (b) {
+            return b.getAttribute('data-copy-text') || '';
+          }).join('\n');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(allText).catch(function () {});
+          }
+          copyAllActionsLabel.textContent = 'Copied All';
+          setTimeout(function () { copyAllActionsLabel.textContent = 'Copy All Actions'; }, 1500);
+        });
+      }
+
+      // SMART STUDY MODE: Tabs, Flashcards, Quiz
+      const studyTabBtns = document.querySelectorAll('.study-tab-btn');
+      const studyPanels = {
+        notes: document.getElementById('study-panel-notes'),
+        flashcards: document.getElementById('study-panel-flashcards'),
+        quiz: document.getElementById('study-panel-quiz')
+      };
+
+      studyTabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-study-tab');
+          studyTabBtns.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-selected', String(active));
+            b.classList.toggle('bg-light-primary', active);
+            b.classList.toggle('text-light-on-primary', active);
+            b.classList.toggle('text-light-on-surface-variant', !active);
+          });
+          Object.keys(studyPanels).forEach(function (key) {
+            if (studyPanels[key]) {
+              studyPanels[key].classList.toggle('hidden', key !== target);
+              if (key !== 'notes') {
+                studyPanels[key].classList.toggle('flex', key === target);
+              }
+            }
+          });
+        });
+      });
+
+      const FLASHCARDS = [
+        { q: 'By how much do distributed solar microgrids reduce transmission losses?', a: 'Up to 34% compared to centralized high-voltage power lines.' },
+        { q: 'How many regional deployments were analyzed by the Energy Systems Institute?', a: '42 regional deployments studied over a three-year period.' },
+        { q: 'What is the typical payback period for upfront microgrid installation costs?', a: 'Within 4.5 years via lower peak-demand tariffs and reduced outage downtime.' }
+      ];
+      let cardIdx = 0;
+      let cardFlipped = false;
+
+      const flashcardCounter = document.getElementById('flashcard-counter');
+      const flashcardSideBadge = document.getElementById('flashcard-side-badge');
+      const flashcardText = document.getElementById('flashcard-text');
+      const flashcardFlipLabel = document.getElementById('flashcard-flip-label');
+      const flashcardFlipBtn = document.getElementById('flashcard-flip-btn');
+      const flashcardPrevBtn = document.getElementById('flashcard-prev-btn');
+      const flashcardNextBtn = document.getElementById('flashcard-next-btn');
+
+      function renderFlashcard() {
+        const card = FLASHCARDS[cardIdx];
+        if (!card || !flashcardText) return;
+        flashcardCounter.textContent = 'Card ' + (cardIdx + 1) + ' of ' + FLASHCARDS.length;
+        flashcardSideBadge.textContent = cardFlipped ? 'Answer' : 'Question';
+        flashcardSideBadge.className = cardFlipped
+          ? 'px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md'
+          : 'px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md';
+        flashcardText.textContent = cardFlipped ? card.a : card.q;
+        flashcardFlipLabel.textContent = cardFlipped ? 'Show Question' : 'Reveal Answer';
+      }
+
+      if (flashcardFlipBtn) {
+        flashcardFlipBtn.addEventListener('click', function () {
+          cardFlipped = !cardFlipped;
+          renderFlashcard();
+        });
+        flashcardPrevBtn.addEventListener('click', function () {
+          cardIdx = (cardIdx - 1 + FLASHCARDS.length) % FLASHCARDS.length;
+          cardFlipped = false;
+          renderFlashcard();
+        });
+        flashcardNextBtn.addEventListener('click', function () {
+          cardIdx = (cardIdx + 1) % FLASHCARDS.length;
+          cardFlipped = false;
+          renderFlashcard();
+        });
+      }
+
+      const QUIZ = [
+        {
+          q: 'How long did it take for the 42 regional microgrid deployments to offset their upfront installation costs?',
+          options: ['1.5 years', '4.5 years', '8.0 years', '12.0 years'],
+          correct: 1,
+          explanation: 'The Energy Systems Institute found that lower peak-demand tariffs and reduced outage downtime offset upfront costs within 4.5 years.'
+        },
+        {
+          q: 'What are policymakers updating to accelerate shared neighborhood energy systems?',
+          options: ['Interconnection standards', 'Coal transport tariffs', 'Import quotas', 'Residential property taxes'],
+          correct: 0,
+          explanation: 'Policymakers are updating interconnection standards to streamline permitting for neighborhood microgrids.'
+        }
+      ];
+      let quizIdx = 0;
+      let quizScore = 0;
+      let quizAnswered = false;
+
+      const quizProgress = document.getElementById('quiz-progress');
+      const quizScoreBadge = document.getElementById('quiz-score-badge');
+      const quizQuestion = document.getElementById('quiz-question');
+      const quizOptions = document.getElementById('quiz-options');
+      const quizExplanation = document.getElementById('quiz-explanation');
+      const quizExplanationText = document.getElementById('quiz-explanation-text');
+      const quizNextBtn = document.getElementById('quiz-next-btn');
+
+      function renderQuiz() {
+        const item = QUIZ[quizIdx];
+        if (!item || !quizOptions) return;
+        quizAnswered = false;
+        quizProgress.textContent = 'Question ' + (quizIdx + 1) + ' of ' + QUIZ.length;
+        quizScoreBadge.textContent = 'Score: ' + quizScore + ' / ' + QUIZ.length;
+        quizQuestion.textContent = item.q;
+        quizExplanation.classList.add('hidden');
+        quizOptions.innerHTML = '';
+
+        item.options.forEach(function (opt, idx) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-left p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container font-body text-body-md text-light-on-surface transition-colors duration-state-change';
+          btn.textContent = opt;
+          btn.addEventListener('click', function () {
+            if (quizAnswered) return;
+            quizAnswered = true;
+            if (idx === item.correct) {
+              quizScore += 1;
+              btn.classList.remove('bg-light-surface-container-low', 'border-light-outline-variant');
+              btn.classList.add('bg-success-container', 'text-on-success-container', 'border-success');
+            } else {
+              btn.classList.remove('bg-light-surface-container-low', 'border-light-outline-variant');
+              btn.classList.add('bg-light-error-container', 'text-light-on-error-container', 'border-light-error');
+            }
+            quizScoreBadge.textContent = 'Score: ' + quizScore + ' / ' + QUIZ.length;
+            quizExplanationText.textContent = item.explanation;
+            quizExplanation.classList.remove('hidden');
+          });
+          quizOptions.appendChild(btn);
+        });
+      }
+
+      if (quizNextBtn) {
+        quizNextBtn.addEventListener('click', function () {
+          quizIdx = (quizIdx + 1) % QUIZ.length;
+          if (quizIdx === 0) quizScore = 0;
+          renderQuiz();
+        });
+        renderQuiz();
+      }
+
+      updateCounters();
+    })();
+  </script>
+
+
+
+</body></html>

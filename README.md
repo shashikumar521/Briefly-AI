@@ -74,22 +74,27 @@ npm run build
 
 ## Production Deployment Architecture
 
-Briefly AI uses a **unified Express + Vite architecture** (`server.ts` + `vite.config.ts`):
+Briefly AI uses a **unified Express + Vite architecture** (`server.ts` + `vite.config.ts` + `vercel.json`):
 
-- **Build step (`npm run build`)**: Runs `vite build` to compile the React + Tailwind SPA into `dist/` (including static assets via `copy-unbundled-src-assets`).
-- **Runtime server (`NODE_ENV=production npm start`)**: Executes `tsx server.ts`, which serves static assets from `dist/`, handles SPA fallback routes (`dist/index.html`), and exposes `/api/summarize/stream` (SSE) and `/api/analyze` (JSON) on `0.0.0.0:${PORT || 3000}`.
+- **Build step (`npm run build`)**: Runs `vite build` to compile the React + Tailwind SPA into `public/` (including static assets via `copy-unbundled-src-assets`).
+- **Vercel Express Function (`server.ts`)**: Exports the Express application (`export default app`) with `framework: "express"` in `vercel.json`, exposing `POST /api/summarize/stream` (unbuffered SSE) and `POST /api/analyze` (JSON) with `maxDuration: 60`.
+- **Static Delivery & SPA Fallback**: Vercel serves compiled Vite assets directly from `public/` via its global CDN (without relying on `express.static()`), and `vercel.json` rewrites non-API client routes to `/index.html`.
+- **Local Runtime (`npm run dev` / `NODE_ENV=production npm start`)**: Running `tsx server.ts` starts an HTTP server on `0.0.0.0:${PORT || 3000}` with Vite middleware in development or local `public/` static serving in production.
 
-### Deployment Prerequisites
+### Vercel Deployment Prerequisites
 
-- **Hosting Type**: Deploy to a **persistent Node.js service / container host** (e.g., Render, Railway, Fly.io, Google Cloud Run, or a Node VPS). Do **not** deploy to static-only hosts or short-timeout serverless functions that buffer SSE streams or drop the in-memory rate limiter.
-- **Dependencies in Production**: Because `npm start` executes `tsx server.ts`, ensure `tsx` is installed in the runtime environment (run full `npm install` rather than pruning `devDependencies`).
-- **Environment Variables**: Configure `GROQ_API_KEY`, `NODE_ENV=production`, and optionally `GROQ_MODEL` and `PORT` in your hosting provider's secret/environment settings.
-- **Buffering / Proxy Notes**: If placing a reverse proxy (Nginx/Caddy/Cloudflare) in front of Express, disable response buffering for `/api/summarize/stream` so SSE chunks stream immediately.
+- **Framework Preset**: Express (`"framework": "express"` in `vercel.json`)
+- **Build Command**: `npm run build`
+- **Output Directory**: Managed automatically via Vercel's `public/` CDN directory (leave Output Directory unset / default)
+- **Required Environment Variables**:
+  - `GROQ_API_KEY` (Server-side secret — never prefix with `VITE_`)
+  - `GROQ_MODEL` (Optional, defaults to `openai/gpt-oss-120b`)
 
 ---
 
 ## Security & Repository Hygiene
 
 - All Groq API requests are executed exclusively on the Express backend (`server.ts`); `GROQ_API_KEY` is read from `process.env` and never bundled into client code or returned in responses.
-- API routes enforce input sanitization, a `50,000`-character limit (`512kb` JSON limit), allowlisted length/perspective validation, `45s` upstream timeouts, and per-IP sliding-window rate limiting.
-- `.gitignore` excludes `node_modules/`, `dist/`, `build/`, `coverage/`, `*.log`, `.env*`, `*.pem`, `*.key`, and `credentials*.json` while keeping `.env.example`.
+- API routes enforce input sanitization, a `50,000`-character limit (`512kb` JSON limit), allowlisted length/perspective validation, `45s` upstream timeouts, and sliding-window rate limiting (`trust proxy` enabled for reverse proxies).
+- `.gitignore` excludes `node_modules/`, `dist/`, `public/`, `.vercel/`, `build/`, `coverage/`, `*.log`, `.env*`, `*.pem`, `*.key`, and `credentials*.json` while keeping `.env.example`.
+

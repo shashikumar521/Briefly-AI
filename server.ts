@@ -3,7 +3,6 @@ import express, { type NextFunction, type Request, type Response } from "express
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createServer as createViteServer } from "vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -848,6 +847,7 @@ export interface CreateAppOptions {
 
 export function createApiApp(options: CreateAppOptions = {}) {
   const app = express();
+  app.set("trust proxy", 1);
   const resolveAiClient = options.aiClientFactory ?? getGroqClient;
   const rateLimiter = createRateLimiter(
     options.rateLimit ?? { windowMs: 60_000, maxRequests: 30 }
@@ -929,8 +929,9 @@ export function createApiApp(options: CreateAppOptions = {}) {
     }
 
     res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
     res.flushHeaders?.();
 
     const sendEvent = (payload: Record<string, unknown>) => {
@@ -1029,20 +1030,24 @@ export function createApiApp(options: CreateAppOptions = {}) {
   return app;
 }
 
-async function startServer() {
-  const app = createApiApp();
+const app = createApiApp();
+export default app;
 
+async function startServer() {
   if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
+    const publicPath = path.resolve(__dirname, "public");
     const distPath = path.resolve(__dirname, "dist");
-    app.use(express.static(distPath));
+    const staticPath = fs.existsSync(publicPath) ? publicPath : distPath;
+    app.use(express.static(staticPath));
     app.get("*all", (_req, res) => {
-      const indexFile = path.join(distPath, "index.html");
+      const indexFile = path.join(staticPath, "index.html");
       if (fs.existsSync(indexFile)) {
         res.sendFile(indexFile);
       } else {

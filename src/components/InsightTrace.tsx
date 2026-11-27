@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CheckCircle2, Eye, FileCheck2, Info, ShieldCheck } from 'lucide-react';
 import type { InsightItem } from '../types/workspace';
+import { usePrefersReducedMotion } from '../utils/motion';
 
 interface InsightTraceProps {
   insights: InsightItem[];
@@ -23,6 +24,8 @@ function getCategoryStyle(category: string): string {
 export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
   const [selectedId, setSelectedId] = useState<number>(insights[0]?.id ?? 1);
   const highlightRef = useRef<HTMLElement | null>(null);
+  const passageContainerRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     if (insights.length > 0 && !insights.some((item) => item.id === selectedId)) {
@@ -40,15 +43,24 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
 
   useEffect(() => {
     if (activeHasEvidence && highlightRef.current) {
-      highlightRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      highlightRef.current.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
     }
-  }, [activeInsight?.id, activeHasEvidence]);
+  }, [activeInsight?.id, activeHasEvidence, prefersReducedMotion]);
 
-  const handleSelectInsight = (id: number) => {
+  const handleSelectInsight = (id: number, scrollToPassage = false) => {
     setSelectedId(id);
+    if (scrollToPassage && passageContainerRef.current) {
+      passageContainerRef.current.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'nearest',
+      });
+    }
   };
 
-  const renderHighlightedPassage = (text: string, quote: string) => {
+  const renderHighlightedPassage = (text: string, quote: string, activeKey?: number) => {
     if (!quote || !text) {
       return <span>{text}</span>;
     }
@@ -80,8 +92,9 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
       <>
         <span>{before}</span>
         <mark
+          key={activeKey}
           ref={highlightRef}
-          className="rounded px-1 py-0.5 bg-violet-100 text-violet-950 ring-1 ring-violet-300 font-medium"
+          className="briefly-highlight-flash rounded px-1 py-0.5 bg-violet-100 text-violet-950 ring-1 ring-violet-300 font-medium"
         >
           {matched}
         </mark>
@@ -91,37 +104,37 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
   };
 
   return (
-    <div id="insight-trace" className="flex flex-col gap-4">
-      {/* Signature Differentiator Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-violet-50/70 border border-violet-200/80">
+    <div id="insight-trace" className="flex flex-col gap-5">
+      {/* Source-Verification Status Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-violet-50/70 border border-violet-200/80">
         <div className="flex items-start sm:items-center gap-2.5">
           <ShieldCheck className="w-4 h-4 text-violet-700 mt-0.5 sm:mt-0 shrink-0" aria-hidden="true" />
           <p className="text-xs sm:text-sm text-slate-700">
-            <span className="font-semibold text-slate-900">Source-Verified Insights:</span> Select
-            any finding or click <span className="font-semibold">View Source</span> to inspect its
-            exact verbatim passage in your text.
+            <span className="font-semibold text-slate-900">Source Verified:</span> Click{' '}
+            <span className="font-semibold">View Source</span> on any finding to inspect and
+            highlight its exact passage in your original document.
           </p>
         </div>
 
         {insights.length > 0 && (
-          <span className="font-mono text-xs font-medium text-violet-800 tabular-nums whitespace-nowrap shrink-0">
-            {verifiedCount} / {insights.length} verbatim verified
+          <span className="font-mono text-xs font-semibold text-violet-800 tabular-nums whitespace-nowrap shrink-0">
+            {verifiedCount} / {insights.length} findings verified
           </span>
         )}
       </div>
 
-      {/* Split View: Insights List + Highlighted Source Passage */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Left: Insights List */}
-        <div className="lg:col-span-5 flex flex-col gap-2.5">
+      {/* Split View: Individual Finding Cards + Separate Source Passage Panel */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Individual Finding Cards */}
+        <div className="lg:col-span-5 flex flex-col gap-3">
           {insights.length === 0 ? (
-            <div className="p-6 rounded-lg border border-slate-200 bg-slate-50 text-center">
+            <div className="p-6 rounded-xl border border-slate-200 bg-slate-50 text-center">
               <p className="text-sm text-slate-600">
                 No structured insights were extracted from this document.
               </p>
             </div>
           ) : (
-            insights.map((insight) => {
+            insights.map((insight, idx) => {
               const active = insight.id === activeInsight?.id;
               const hasEvidence = Boolean(insight.exactQuote && insight.hasEvidence !== false);
               return (
@@ -130,6 +143,7 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
                   role="button"
                   tabIndex={0}
                   aria-pressed={active}
+                  style={{ '--stagger-index': idx } as CSSProperties}
                   onClick={() => handleSelectInsight(insight.id)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -137,9 +151,9 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
                       handleSelectInsight(insight.id);
                     }
                   }}
-                  className={`p-4 rounded-lg border text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                  className={`briefly-fade-up briefly-card-hover p-4 rounded-xl border text-left transition-[border-color,background-color,box-shadow,transform] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
                     active
-                      ? 'border-violet-600 bg-violet-50/40 ring-1 ring-violet-600/20'
+                      ? 'border-violet-600 bg-violet-50/75 ring-1 ring-violet-600/20 shadow-sm'
                       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                   }`}
                 >
@@ -153,16 +167,16 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSelectInsight(insight.id);
+                          handleSelectInsight(insight.id, true);
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                        className={`briefly-btn-press inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
                           active
-                            ? 'bg-violet-700 text-white'
+                            ? 'bg-violet-700 text-white shadow-xs'
                             : 'bg-slate-100 text-violet-700 hover:bg-violet-100'
                         }`}
                       >
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>View Source</span>
+                        <span>{active ? 'Viewing Source' : 'View Source'}</span>
                       </button>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
@@ -179,8 +193,11 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
           )}
         </div>
 
-        {/* Right: Supporting Source Passage */}
-        <div className="lg:col-span-7 rounded-lg border border-slate-200 bg-slate-50/50 p-4 sm:p-5 flex flex-col gap-3">
+        {/* Right: Separate Source Passage Panel */}
+        <div
+          ref={passageContainerRef}
+          className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col gap-3 scroll-mt-20"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
             <div className="flex items-center gap-2">
               <FileCheck2 className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
@@ -192,7 +209,7 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
             {activeInsight && (
               <div className="flex items-center gap-2 text-xs">
                 {activeHasEvidence && (
-                  <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                  <span className="briefly-fade-in inline-flex items-center gap-1 font-medium text-emerald-700">
                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Matched</span>
                   </span>
@@ -201,7 +218,7 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
                   ·
                 </span>
                 <span className="font-mono font-medium text-violet-700 tabular-nums">
-                  Insight #{activeInsight.id}
+                  Finding #{activeInsight.id}
                 </span>
               </div>
             )}
@@ -210,16 +227,17 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
           {activeInsight && !activeHasEvidence && (
             <div
               role="status"
-              className="px-3 py-2 rounded-md bg-white border border-slate-200 text-xs text-slate-600"
+              className="briefly-fade-in px-3 py-2 rounded-md bg-white border border-slate-200 text-xs text-slate-600"
             >
-              No verbatim supporting passage matched in the original text for this insight.
+              No verbatim supporting passage matched in the original text for this finding.
             </div>
           )}
 
-          <div className="max-h-[340px] overflow-y-auto pr-1 text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+          <div className="briefly-scrollbar max-h-[360px] overflow-y-auto pr-1.5 text-sm text-slate-700 leading-[1.7] whitespace-pre-line">
             {renderHighlightedPassage(
               sourceText,
-              activeHasEvidence ? activeInsight?.exactQuote ?? '' : ''
+              activeHasEvidence ? activeInsight?.exactQuote ?? '' : '',
+              activeInsight?.id
             )}
           </div>
         </div>

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUp, Loader2 } from 'lucide-react';
 import { AnalysisDashboard } from './components/AnalysisDashboard';
+import { DocumentIntelligence } from './components/DocumentIntelligence';
 import { FeaturesAndHowItWorks } from './components/FeaturesAndHowItWorks';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
-import { Navbar } from './components/Navbar';
+import { Navbar, type NavSectionId } from './components/Navbar';
 import { SummarizationWorkspace } from './components/SummarizationWorkspace';
+import { ToastContainer, type ToastItem, type ToastVariant } from './components/ToastContainer';
 import {
   DEFAULT_ANALYSIS,
   DEFAULT_SUMMARIES,
@@ -21,6 +24,14 @@ import {
   type PreviewState,
   type SummaryLength,
 } from './types/workspace';
+import {
+  useActiveSection,
+  usePrefersReducedMotion,
+  useScrolledPast,
+  useScrollProgress,
+} from './utils/motion';
+
+const NAV_SECTIONS: readonly NavSectionId[] = ['home', 'how-it-works', 'features'];
 
 function countWords(text: string): number {
   const trimmed = text.trim();
@@ -51,6 +62,9 @@ export default function App() {
   const [summaryMeta, setSummaryMeta] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [rateLimitSeconds, setRateLimitSeconds] = useState(15);
+  const [rateLimitMessage, setRateLimitMessage] = useState(
+    'Temporary request limit exceeded. Please wait briefly before sending another request.'
+  );
 
   const [analysis, setAnalysis] = useState<DocumentAnalysis | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -58,12 +72,21 @@ export default function App() {
   const [activeAnalysisTab, setActiveAnalysisTab] = useState<AnalysisTab>('insights');
   const [isDemoPreviewOutput, setIsDemoPreviewOutput] = useState(false);
 
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastIdRef = useRef(0);
+  const toastTimersRef = useRef<Map<number, number>>(new Map());
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const streamAbortRef = useRef<AbortController | null>(null);
   const analyzeAbortRef = useRef<AbortController | null>(null);
   const lastAnalyzedTextRef = useRef<string>('');
   const lastAnalyzedPerspectiveRef = useRef<Perspective | null>(null);
   const hasRunLiveSummaryRef = useRef<boolean>(false);
+
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const scrollProgress = useScrollProgress();
+  const showBackToTop = useScrolledPast(360);
+  const activeSection = useActiveSection(NAV_SECTIONS, 'home');
 
   const { wordsCount, charsCount, readingMinutes } = useMemo(() => {
     const words = countWords(sourceText);
@@ -73,6 +96,27 @@ export default function App() {
   }, [sourceText]);
 
   const isDemoContent = sourceText.trim() === SAMPLE_ARTICLE;
+
+  const dismissToast = useCallback((id: number) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const addToast = useCallback(
+    (message: string, variant: ToastVariant = 'info') => {
+      const id = ++toastIdRef.current;
+      setToasts((prev) => [...prev.slice(-2), { id, message, variant }]);
+      const timer = window.setTimeout(() => {
+        dismissToast(id);
+      }, 3200);
+      toastTimersRef.current.set(id, timer);
+    },
+    [dismissToast]
+  );
 
   const cancelActiveRequests = useCallback(() => {
     if (streamAbortRef.current) {
@@ -87,13 +131,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    return () => cancelActiveRequests();
+    const timers = toastTimersRef.current;
+    return () => {
+      cancelActiveRequests();
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
   }, [cancelActiveRequests]);
 
   // Countdown timer when in rate-limit state
   useEffect(() => {
     if (outputState !== 'ratelimit') return;
-    setRateLimitSeconds(15);
     const timer = window.setInterval(() => {
       setRateLimitSeconds((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
@@ -103,12 +151,25 @@ export default function App() {
   const scrollToWorkspaceAndFocus = useCallback(() => {
     const el = document.getElementById('workspace');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
     }
-    window.setTimeout(() => {
-      textareaRef.current?.focus();
-    }, 250);
-  }, []);
+    window.setTimeout(
+      () => {
+        textareaRef.current?.focus({ preventScroll: true });
+      },
+      prefersReducedMotion ? 0 : 280
+    );
+  }, [prefersReducedMotion]);
+
+  const handleBackToTop = useCallback(() => {
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
+  }, [prefersReducedMotion]);
 
   const applySampleSummary = useCallback((length: SummaryLength, persp: Perspective) => {
     const data = DEFAULT_SUMMARIES[length];
@@ -119,82 +180,88 @@ export default function App() {
     );
   }, []);
 
-  const runLiveAnalysis = useCallback(async (text: string, persp: Perspective) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
+  const runLiveAnalysis = useCallback(
+    async (text: string, persp: Perspective) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
 
-    if (analyzeAbortRef.current) {
-      analyzeAbortRef.current.abort();
-    }
-    const controller = new AbortController();
-    analyzeAbortRef.current = controller;
-    setIsAnalyzing(true);
-    setAnalysisError(null);
-    setAnalysis(null);
-
-    try {
-      const response = await fetch('/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: trimmed, perspective: persp }),
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        const errPayload = await response.json().catch(() => null);
-        setAnalysisError(
-          errPayload?.message ||
-            'Unable to extract structured insights right now. Please try again.'
-        );
-        return;
+      if (analyzeAbortRef.current) {
+        analyzeAbortRef.current.abort();
       }
+      const controller = new AbortController();
+      analyzeAbortRef.current = controller;
+      setIsAnalyzing(true);
+      setAnalysisError(null);
+      setAnalysis(null);
 
-      const data = await response.json();
-      if (
-        data &&
-        Array.isArray(data.topics) &&
-        Array.isArray(data.insights) &&
-        data.actions &&
-        data.study
-      ) {
-        lastAnalyzedTextRef.current = trimmed;
-        lastAnalyzedPerspectiveRef.current = persp;
-        setAnalysis({
-          sourceText: trimmed,
-          topics: data.topics.slice(0, 3),
-          insights: data.insights.map((item: DocumentAnalysis['insights'][number], idx: number) => ({
-            id: item.id || idx + 1,
-            category: item.category || 'Key Finding',
-            summary: item.summary || '',
-            exactQuote: item.exactQuote || '',
-            hasEvidence:
-              typeof item.hasEvidence === 'boolean'
-                ? item.hasEvidence
-                : Boolean(item.exactQuote),
-          })),
-          actions: {
-            tasks: Array.isArray(data.actions.tasks) ? data.actions.tasks : [],
-            decisions: Array.isArray(data.actions.decisions) ? data.actions.decisions : [],
-            recommendations: Array.isArray(data.actions.recommendations)
-              ? data.actions.recommendations
-              : [],
-          },
-          study: data.study,
+      try {
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: trimmed, perspective: persp }),
+          signal: controller.signal,
         });
-      } else {
-        setAnalysisError('Received an incomplete analysis payload from the server.');
+
+        if (!response.ok) {
+          const errPayload = await response.json().catch(() => null);
+          setAnalysisError(
+            errPayload?.message ||
+              'Unable to extract structured insights right now. Please try again.'
+          );
+          return;
+        }
+
+        const data = await response.json();
+        if (
+          data &&
+          Array.isArray(data.topics) &&
+          Array.isArray(data.insights) &&
+          data.actions &&
+          data.study
+        ) {
+          lastAnalyzedTextRef.current = trimmed;
+          lastAnalyzedPerspectiveRef.current = persp;
+          setAnalysis({
+            sourceText: trimmed,
+            topics: data.topics.slice(0, 3),
+            insights: data.insights.map(
+              (item: DocumentAnalysis['insights'][number], idx: number) => ({
+                id: item.id || idx + 1,
+                category: item.category || 'Key Finding',
+                summary: item.summary || '',
+                exactQuote: item.exactQuote || '',
+                hasEvidence:
+                  typeof item.hasEvidence === 'boolean'
+                    ? item.hasEvidence
+                    : Boolean(item.exactQuote),
+              })
+            ),
+            actions: {
+              tasks: Array.isArray(data.actions.tasks) ? data.actions.tasks : [],
+              decisions: Array.isArray(data.actions.decisions) ? data.actions.decisions : [],
+              recommendations: Array.isArray(data.actions.recommendations)
+                ? data.actions.recommendations
+                : [],
+            },
+            study: data.study,
+          });
+          addToast('Document analysis ready', 'success');
+        } else {
+          setAnalysisError('Received an incomplete analysis payload from the server.');
+        }
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setAnalysisError('Unable to reach the document analysis service. Please try again.');
+        }
+      } finally {
+        if (analyzeAbortRef.current === controller) {
+          setIsAnalyzing(false);
+          analyzeAbortRef.current = null;
+        }
       }
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') {
-        setAnalysisError('Unable to reach the document analysis service. Please try again.');
-      }
-    } finally {
-      if (analyzeAbortRef.current === controller) {
-        setIsAnalyzing(false);
-        analyzeAbortRef.current = null;
-      }
-    }
-  }, []);
+    },
+    [addToast]
+  );
 
   const runSummarization = useCallback(
     async (
@@ -204,18 +271,20 @@ export default function App() {
     ) => {
       const trimmed = targetText.trim();
       if (!trimmed) {
-        setValidationMessage('Please paste or enter some text before summarizing.');
+        const msg = 'Please paste or enter some text before summarizing.';
+        setValidationMessage(msg);
         setValidationError(true);
         setActivePreviewState('validation');
+        addToast(msg, 'error');
         return;
       }
 
       if (trimmed.length > MAX_INPUT_LENGTH) {
-        setValidationMessage(
-          `Input exceeds maximum permitted length of ${MAX_INPUT_LENGTH.toLocaleString()} characters.`
-        );
+        const msg = `Input exceeds maximum permitted length of ${MAX_INPUT_LENGTH.toLocaleString()} characters.`;
+        setValidationMessage(msg);
         setValidationError(true);
         setActivePreviewState('validation');
+        addToast(msg, 'error');
         return;
       }
 
@@ -255,6 +324,17 @@ export default function App() {
         if (!response.ok || !response.body) {
           const errPayload = await response.json().catch(() => null);
           if (response.status === 429 || errPayload?.code === 'RATE_LIMIT') {
+            const retryAfter =
+              typeof errPayload?.retryAfterSeconds === 'number' &&
+              Number.isFinite(errPayload.retryAfterSeconds) &&
+              errPayload.retryAfterSeconds > 0
+                ? Math.min(120, Math.ceil(errPayload.retryAfterSeconds))
+                : 15;
+            setRateLimitSeconds(retryAfter);
+            setRateLimitMessage(
+              errPayload?.message ||
+                'Temporary request limit exceeded. Please wait briefly before sending another request.'
+            );
             setOutputState('ratelimit');
             setActivePreviewState('ratelimit');
             return;
@@ -311,6 +391,11 @@ export default function App() {
             } else if (event.type === 'error') {
               receivedTerminalEvent = true;
               if (event.status === 429 || event.code === 'RATE_LIMIT') {
+                setRateLimitSeconds(15);
+                setRateLimitMessage(
+                  event.message ||
+                    'Temporary request limit exceeded. Please wait briefly before sending another request.'
+                );
                 setOutputState('ratelimit');
                 setActivePreviewState('ratelimit');
               } else {
@@ -368,10 +453,14 @@ export default function App() {
         }
       } catch (err) {
         if ((err as Error).name === 'AbortError') return;
+        const rawMessage = err instanceof Error ? err.message : '';
+        const isNetworkFailure =
+          err instanceof TypeError ||
+          /failed to fetch|networkerror|load failed/i.test(rawMessage);
         setErrorMessage(
-          err instanceof Error
-            ? err.message
-            : 'Unable to reach the summarization service. Please try again.'
+          isNetworkFailure || !rawMessage
+            ? 'Unable to reach the summarization service. Please check your connection and try again.'
+            : rawMessage
         );
         setOutputState('error');
         setActivePreviewState('error');
@@ -381,7 +470,7 @@ export default function App() {
         }
       }
     },
-    [analysis, cancelActiveRequests, perspective, runLiveAnalysis, sourceText, summaryLength]
+    [addToast, analysis, cancelActiveRequests, perspective, runLiveAnalysis, sourceText, summaryLength]
   );
 
   const resetDependentResults = useCallback(() => {
@@ -434,6 +523,7 @@ export default function App() {
     resetDependentResults();
     setOutputState('empty');
     setActivePreviewState('empty');
+    textareaRef.current?.focus({ preventScroll: true });
   };
 
   const handleInsertSample = () => {
@@ -531,16 +621,36 @@ export default function App() {
       setAnalysis(null);
       setAnalysisError(null);
       setIsDemoPreviewOutput(false);
+      setRateLimitSeconds(15);
+      setRateLimitMessage(
+        'Temporary request limit exceeded. Please wait briefly before sending another request.'
+      );
       setOutputState('ratelimit');
     }
   };
 
-  const showAnalysisDashboard =
-    sourceText.trim().length > 0 && (isAnalyzing || analysisError !== null || analysis !== null);
+  const showAnalysisDashboard = Boolean(
+    analysis &&
+      !isAnalyzing &&
+      !analysisError &&
+      sourceText.trim().length > 0 &&
+      analysis.sourceText === sourceText.trim()
+  );
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900">
-      <Navbar onGetStarted={scrollToWorkspaceAndFocus} />
+    <div id="home" className="min-h-screen flex flex-col bg-white text-slate-900">
+      {/* Subtle Top Scroll Progress Indicator */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 z-50 h-[2.5px] pointer-events-none bg-transparent"
+      >
+        <div
+          className="h-full w-full bg-violet-700 origin-left transition-transform duration-75 ease-out"
+          style={{ transform: `scaleX(${scrollProgress})` }}
+        />
+      </div>
+
+      <Navbar activeSection={activeSection} onGetStarted={scrollToWorkspaceAndFocus} />
 
       <main className="flex-1">
         <HeroSection onStartSummarizing={scrollToWorkspaceAndFocus} />
@@ -564,33 +674,106 @@ export default function App() {
           summaryMeta={summaryMeta}
           errorMessage={errorMessage}
           rateLimitSeconds={rateLimitSeconds}
+          rateLimitMessage={rateLimitMessage}
           wordsCount={wordsCount}
           charsCount={charsCount}
+          readingMinutes={readingMinutes}
           isDemoContent={isDemoContent}
           isDemoPreviewOutput={isDemoPreviewOutput}
           onSummarize={() => void runSummarization()}
           onSelectPreviewState={handleSelectPreviewState}
+          onCopiedSummary={() => addToast('Summary copied to clipboard', 'success')}
+          onCopyError={() => addToast('Unable to copy automatically in this browser', 'error')}
         />
 
-        {showAnalysisDashboard && (
-          <AnalysisDashboard
-            activeTab={activeAnalysisTab}
-            onTabChange={setActiveAnalysisTab}
-            words={wordsCount}
-            chars={charsCount}
-            readingMinutes={readingMinutes}
-            analysis={analysis}
-            isAnalyzing={isAnalyzing}
-            analysisError={analysisError}
-            isDemoPreview={isDemoPreviewOutput}
-            onRetryAnalysis={() => void runLiveAnalysis(sourceText, perspective)}
-          />
+        {outputState === 'success' &&
+          isAnalyzing &&
+          !analysisError &&
+          sourceText.trim().length > 0 && (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+              <div
+                role="status"
+                aria-live="polite"
+                className="briefly-fade-in rounded-lg border border-violet-200/80 bg-violet-50/50 px-4 py-3 flex items-center gap-2.5"
+              >
+                <Loader2
+                  className="w-4 h-4 text-violet-700 shrink-0 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+                <span className="text-xs sm:text-sm font-medium text-slate-700">
+                  Finalizing Insight Trace, Actionable Intelligence, and Smart Study Mode...
+                </span>
+              </div>
+            </div>
+          )}
+
+        {outputState === 'success' &&
+          analysisError &&
+          !isAnalyzing &&
+          sourceText.trim().length > 0 && (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+              <div
+                role="alert"
+                className="briefly-fade-up rounded-lg border border-red-200 bg-red-50/50 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+              >
+                <p className="text-xs sm:text-sm text-red-900 font-medium">{analysisError}</p>
+                <button
+                  type="button"
+                  onClick={() => void runLiveAnalysis(sourceText, perspective)}
+                  className="briefly-btn-press px-3 py-1.5 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer"
+                >
+                  Retry Analysis
+                </button>
+              </div>
+            </div>
+          )}
+
+        {showAnalysisDashboard && analysis && (
+          <>
+            <DocumentIntelligence
+              words={wordsCount}
+              chars={charsCount}
+              readingMinutes={readingMinutes}
+              topics={analysis.topics}
+              isAnalyzing={false}
+            />
+
+            <AnalysisDashboard
+              activeTab={activeAnalysisTab}
+              onTabChange={setActiveAnalysisTab}
+              analysis={analysis}
+              isAnalyzing={false}
+              analysisError={null}
+              isDemoPreview={isDemoPreviewOutput}
+              onRetryAnalysis={() => void runLiveAnalysis(sourceText, perspective)}
+              onCopiedAction={(label) => addToast(label, 'success')}
+            />
+          </>
         )}
 
         <FeaturesAndHowItWorks />
       </main>
 
       <Footer />
+
+      {/* Back to Top Control */}
+      <button
+        type="button"
+        onClick={handleBackToTop}
+        aria-label="Back to top"
+        tabIndex={showBackToTop ? 0 : -1}
+        aria-hidden={!showBackToTop}
+        className={`briefly-btn-press fixed bottom-5 right-5 z-40 w-11 h-11 rounded-full border border-slate-200 bg-white/95 backdrop-blur-sm text-slate-700 shadow-md shadow-slate-900/10 hover:text-violet-700 hover:border-violet-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 flex items-center justify-center transition-[opacity,transform,border-color,color] duration-200 cursor-pointer ${
+          showBackToTop
+            ? 'opacity-100 translate-y-0'
+            : 'opacity-0 translate-y-3 pointer-events-none'
+        }`}
+      >
+        <ArrowUp className="w-4 h-4" aria-hidden="true" />
+      </button>
+
+      {/* Toast Notifications */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

@@ -1,9 +1,19 @@
+import { useInViewOnce } from '../utils/motion';
+
 export function Footer() {
+  const [footerRef, footerVisible] = useInViewOnce<HTMLElement>({
+    threshold: 0.08,
+    rootMargin: '0px 0px -12px 0px',
+  });
+
   const stack = ['React', 'TypeScript', 'Express.js', 'Groq API', 'Server-Sent Events (SSE)'];
 
   return (
-    <footer className="bg-slate-900 text-slate-300 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <footer ref={footerRef} className="bg-slate-900 text-slate-300 border-t border-slate-800">
+      <div
+        data-visible={footerVisible}
+        className="briefly-reveal max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10"
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-8 border-b border-slate-800">
           {/* Brand Summary */}
           <div className="lg:col-span-4 flex flex-col gap-3">
@@ -44,7 +54,7 @@ export function Footer() {
               <li>
                 <a
                   href="#home"
-                  className="text-slate-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
+                  className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
                   Home
                 </a>
@@ -52,7 +62,7 @@ export function Footer() {
               <li>
                 <a
                   href="#workspace"
-                  className="text-slate-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
+                  className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
                   Workspace
                 </a>
@@ -60,7 +70,7 @@ export function Footer() {
               <li>
                 <a
                   href="#how-it-works"
-                  className="text-slate-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
+                  className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
                   How It Works
                 </a>
@@ -77,7 +87,7 @@ export function Footer() {
               <li>
                 <a
                   href="#features"
-                  className="text-slate-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
+                  className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
                   Real-Time Summarization
                 </a>
@@ -85,7 +95,7 @@ export function Footer() {
               <li>
                 <a
                   href="#features"
-                  className="text-slate-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
+                  className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
                   Insight Trace Verification
                 </a>
@@ -93,7 +103,7 @@ export function Footer() {
               <li>
                 <a
                   href="#features"
-                  className="text-slate-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
+                  className="inline-block text-slate-300 hover:text-white hover:translate-x-0.5 transition-[color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 rounded"
                 >
                   Actionable &amp; Study Modes
                 </a>

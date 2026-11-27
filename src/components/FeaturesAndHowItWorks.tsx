@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   BookOpen,
   CheckSquare,
@@ -6,8 +7,12 @@ import {
   SlidersHorizontal,
   Zap,
 } from 'lucide-react';
+import { useInViewOnce } from '../utils/motion';
 
 export function FeaturesAndHowItWorks() {
+  const [stepsRef, stepsVisible] = useInViewOnce<HTMLElement>();
+  const [featuresRef, featuresVisible] = useInViewOnce<HTMLElement>();
+
   const steps = [
     {
       number: '01',
@@ -68,15 +73,22 @@ export function FeaturesAndHowItWorks() {
     },
   ];
 
+  const stagger = (index: number): CSSProperties =>
+    ({ '--stagger-index': index }) as CSSProperties;
+
   return (
     <>
       {/* HOW IT WORKS */}
       <section
         id="how-it-works"
-        className="py-10 sm:py-12 border-t border-slate-200 bg-slate-50/70 scroll-mt-16"
+        ref={stepsRef}
+        className="py-12 sm:py-14 border-t border-slate-200 bg-slate-50/70 scroll-mt-20"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5 max-w-2xl">
+          <div
+            data-visible={stepsVisible}
+            className="briefly-reveal flex flex-col gap-1.5 max-w-2xl"
+          >
             <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
               How It Works
             </h2>
@@ -86,12 +98,14 @@ export function FeaturesAndHowItWorks() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-            {steps.map((step) => (
+            {steps.map((step, idx) => (
               <article
                 key={step.number}
-                className="p-5 rounded-xl bg-white border border-slate-200 flex flex-col gap-2"
+                data-visible={stepsVisible}
+                style={stagger(idx + 1)}
+                className="group briefly-reveal briefly-card-hover p-5 rounded-xl bg-white border border-slate-200 hover:border-slate-300 flex flex-col gap-2"
               >
-                <span className="font-mono text-xs font-semibold text-violet-700 tabular-nums">
+                <span className="inline-block font-mono text-xs font-semibold text-violet-700 tabular-nums transition-transform duration-200 group-hover:translate-x-0.5">
                   {step.number}
                 </span>
                 <h3 className="font-display text-base font-semibold text-slate-900">
@@ -105,9 +119,16 @@ export function FeaturesAndHowItWorks() {
       </section>
 
       {/* FEATURES */}
-      <section id="features" className="py-10 sm:py-12 border-t border-slate-200 bg-white scroll-mt-16">
+      <section
+        id="features"
+        ref={featuresRef}
+        className="py-12 sm:py-14 border-t border-slate-200 bg-white scroll-mt-20"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5 max-w-2xl">
+          <div
+            data-visible={featuresVisible}
+            className="briefly-reveal flex flex-col gap-1.5 max-w-2xl"
+          >
             <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
               Built for Trustworthy Reading
             </h2>
@@ -118,15 +139,20 @@ export function FeaturesAndHowItWorks() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {features.map((feat) => {
+            {features.map((feat, idx) => {
               const Icon = feat.icon;
               return (
                 <article
                   key={feat.title}
-                  className="p-5 rounded-xl bg-slate-50/60 border border-slate-200 flex flex-col gap-2.5"
+                  data-visible={featuresVisible}
+                  style={stagger(idx + 1)}
+                  className="group briefly-reveal briefly-card-hover p-5 rounded-xl bg-slate-50/60 border border-slate-200 flex flex-col gap-2.5 hover:bg-white hover:border-slate-300"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center">
-                    <Icon className="w-4 h-4" aria-hidden="true" />
+                  <div className="w-9 h-9 rounded-lg bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center transition-colors duration-200 group-hover:bg-violet-100/80 group-hover:border-violet-300">
+                    <Icon
+                      className="w-4 h-4 transition-transform duration-200 group-hover:scale-110 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    />
                   </div>
                   <h3 className="font-display text-base font-semibold text-slate-900">
                     {feat.title}

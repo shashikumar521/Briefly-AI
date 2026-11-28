@@ -17,7 +17,7 @@ export type QuizQuestionCount = (typeof VALID_QUIZ_COUNTS)[number];
 export const DEFAULT_QUIZ_QUESTION_COUNT: QuizQuestionCount = 10;
 export const REQUIRED_QUIZ_OPTIONS = 4;
 const VALID_QUIZ_COUNT_SET = new Set<number>(VALID_QUIZ_COUNTS);
-const MAX_QUIZ_CONTINUATION_ATTEMPTS = 3;
+const MAX_QUIZ_CONTINUATION_ATTEMPTS = 4;
 const VALID_LENGTHS = new Set<SummaryLength>(["short", "medium", "detailed"]);
 const VALID_PERSPECTIVES = new Set<Perspective>(["student", "researcher", "professional"]);
 
@@ -684,6 +684,9 @@ function findMatchingQuoteInSource(sourceText: string, candidateQuote: string): 
   const trimmedQuote = candidateQuote.trim();
   if (!trimmedQuote || !sourceText) return "";
 
+  const minLength = Math.min(10, sourceText.trim().length);
+  if (trimmedQuote.length < minLength) return "";
+
   const exactIdx = sourceText.indexOf(trimmedQuote);
   if (exactIdx !== -1) {
     return sourceText.slice(exactIdx, exactIdx + trimmedQuote.length);
@@ -694,8 +697,8 @@ function findMatchingQuoteInSource(sourceText: string, candidateQuote: string): 
     return sourceText.slice(lowerIdx, lowerIdx + trimmedQuote.length);
   }
 
-  const stripped = trimmedQuote.replace(/^[•\-\s"']+|["'\s]+$/g, "").trim();
-  if (stripped.length >= 12) {
+  const stripped = trimmedQuote.replace(/^[•\-\s"'\u201C\u201D]+|["'\u201C\u201D\s]+$/g, "").trim();
+  if (stripped.length >= Math.max(12, minLength)) {
     const strippedIdx = sourceText.toLowerCase().indexOf(stripped.toLowerCase());
     if (strippedIdx !== -1) {
       return sourceText.slice(strippedIdx, strippedIdx + stripped.length);
@@ -739,6 +742,572 @@ function findMatchingQuoteInSource(sourceText: string, candidateQuote: string): 
   return "";
 }
 
+const ANALYSIS_STOPWORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "that",
+  "this",
+  "with",
+  "from",
+  "into",
+  "over",
+  "under",
+  "above",
+  "below",
+  "within",
+  "through",
+  "while",
+  "where",
+  "when",
+  "which",
+  "what",
+  "more",
+  "less",
+  "most",
+  "also",
+  "such",
+  "than",
+  "then",
+  "should",
+  "must",
+  "could",
+  "would",
+  "will",
+  "shall",
+  "have",
+  "has",
+  "had",
+  "been",
+  "being",
+  "were",
+  "was",
+  "are",
+  "not",
+  "only",
+  "very",
+  "just",
+  "can",
+  "may",
+  "might",
+  "about",
+  "across",
+  "after",
+  "before",
+  "between",
+  "against",
+  "based",
+  "using",
+  "use",
+  "used",
+  "ensure",
+  "consider",
+  "review",
+  "evaluate",
+  "audit",
+  "model",
+  "target",
+  "adopt",
+  "deploy",
+  "implement",
+  "prioritize",
+  "create",
+  "develop",
+  "establish",
+  "update",
+  "verify",
+  "check",
+  "monitor",
+  "assess",
+  "analyze",
+  "plan",
+  "prepare",
+  "align",
+  "seeking",
+  "inferred",
+  "explicit",
+  "direct",
+  "source",
+  "stated",
+  "recommendation",
+  "action",
+  "decision",
+  "task",
+  "item",
+  "document",
+  "text",
+  "approach",
+  "strategy",
+  "process",
+  "data",
+  "results",
+  "findings",
+  "report",
+]);
+
+const TOKEN_ALIAS_MAP: Record<string, string[]> = {
+  pv: ["photovoltaic", "solar"],
+  photovoltaic: ["pv", "solar"],
+  storm: ["weather", "severe"],
+  outages: ["outage", "downtime"],
+  payback: ["offset", "recovery", "years"],
+  recovery: ["offset", "payback"],
+  permits: ["permitting", "interconnection"],
+  municipal: ["municipalities"],
+  batteries: ["battery"],
+};
+
+const NUMBER_WORD_MAP: Record<string, string> = {
+  zero: "0",
+  one: "1",
+  two: "2",
+  three: "3",
+  four: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8",
+  nine: "9",
+  ten: "10",
+  eleven: "11",
+  twelve: "12",
+  fifteen: "15",
+  twenty: "20",
+  thirty: "30",
+  forty: "40",
+  fifty: "50",
+  sixty: "60",
+  seventy: "70",
+  eighty: "80",
+  ninety: "90",
+  hundred: "100",
+  thousand: "1000",
+  million: "1000000",
+  billion: "1000000000",
+};
+
+const EXPLICIT_ACTION_REGEX =
+  /\b(must|shall|should|needs?\s+to|required\s+to|have\s+to|has\s+to|action\s+item|next\s+step|please\s+\w+|be\s+sure\s+to|make\s+sure\s+to|is\s+responsible\s+for|are\s+responsible\s+for|assigned\s+to|tasked\s+with|deadline|due\s+by|submit\b|complete\s+by|ensure\s+that|follow\s+up\s+by|deliver\s+by|instruct(?:s|ed)?\s+\w+\s+to)\b/i;
+
+const DIRECT_RECOMMENDATION_REGEX =
+  /\b(recommend(?:s|ed|ing|ations?)?|advise(?:s|d)?|advisable|urge(?:s|d)?|propose(?:s|d|als?)?|should\s+(?:adopt|deploy|use|pair|prioritize|implement|consider|invest|update|focus|co-locate|avoid|reduce|increase|maintain|review|transition|expand|upgrade|establish|build|include|target|evaluate|leverage)|ought\s+to|encourage(?:s|d)?\s+\w+\s+to|calls?\s+for|best\s+practice|strongly\s+suggest(?:s|ed)?|suggest(?:s|ed)?\s+(?:that|adopting|using|pairing|deploying|implementing|prioritizing|investing|evaluating))\b/i;
+
+const EXPLICIT_DECISION_REGEX =
+  /\b(decided\s+(?:to|that|on|against)|decision\s+(?:was|to|has\s+been|made)|approved\s+(?:the|a|an|to|funding|moving|migrating|launching|deploying)|voted\s+to|resolved\s+to|committed\s+to|agreed\s+to|selected\s+(?:the|a|an|to|[A-Z][\w-]+)|chose\s+(?:to|the|a|an)|chosen\s+(?:to|as)|adopted\s+(?:a|an|the)|mandated\s+(?:that|the|a|an)|enacted\s+(?:a|an|the)|finalized\s+(?:the|a|an)|ruled\s+(?:that|to|in\s+favor)|officially\s+(?:launched|approved|adopted|selected|discontinued|canceled|cancelled)|will\s+(?:proceed\s+with|transition\s+to|migrate\s+to|discontinue|deprecate|phase\s+out|replace|invest\s+\$))\b/i;
+
+const IMPERATIVE_RECOMMENDATION_START_REGEX =
+  /^(?:ai-inferred:\s*)?(pair|deploy|adopt|implement|prioritize|co-locate|colocate|invest\s+in|use|consider|target|shift\s+to|transition\s+to|expand|install|build)\b/i;
+
+const UNSUPPORTED_ECONOMIC_TERM_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  { label: "tax credit", regex: /\btax\s+credits?\b/i },
+  { label: "carbon credit", regex: /\bcarbon\s+credits?\b/i },
+  { label: "subsidy", regex: /\b(?:federal|government|state)?\s*subsid(?:y|ies)\b/i },
+  { label: "grant", regex: /\b(?:federal|government|state)\s+grants?\b/i },
+  { label: "rebate", regex: /\brebates?\b/i },
+  { label: "roi", regex: /\b(?:roi|return\s+on\s+investment)\b/i },
+  { label: "irr", regex: /\b(?:irr|internal\s+rate\s+of\s+return)\b/i },
+  { label: "npv", regex: /\b(?:npv|net\s+present\s+value)\b/i },
+  { label: "bond financing", regex: /\b(?:bond\s+financing|municipal\s+bonds?)\b/i },
+  { label: "revenue stream", regex: /\brevenue\s+streams?\b/i },
+  { label: "profit margin", regex: /\bprofit\s+margins?\b/i },
+  { label: "shareholder", regex: /\bshareholder\s+value\b/i },
+  { label: "guaranteed savings", regex: /\bguaranteed\s+(?:savings?|returns?|cost\s+reduction)\b/i },
+  { label: "capex/opex", regex: /\b(?:capex|opex|ebitda)\b/i },
+];
+
+const UNSUPPORTED_TECHNICAL_OPERATIONAL_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  { label: "blockchain", regex: /\bblockchain\b/i },
+  { label: "kubernetes", regex: /\bkubernetes\b/i },
+  { label: "microservices", regex: /\bmicroservices?\b/i },
+  { label: "zero-downtime", regex: /\bzero[- ]downtime\b/i },
+  { label: "sla", regex: /\b(?:sla|service[- ]level\s+agreements?)\b/i },
+  { label: "iso 27001", regex: /\biso\s*27001\b/i },
+  { label: "soc 2", regex: /\bsoc\s*2\b/i },
+  { label: "hipaa", regex: /\bhipaa\b/i },
+  { label: "gdpr", regex: /\bgdpr\b/i },
+  { label: "uptime guarantee", regex: /\b99\.\d+%\s*uptime\b/i },
+  { label: "predictive ai", regex: /\bpredictive\s+ai\b/i },
+  { label: "quantum computing", regex: /\bquantum\s+comput(?:ing|ers?)\b/i },
+];
+
+function stemToken(token: string): string {
+  return token.length >= 6 ? token.slice(0, 5) : token;
+}
+
+const SHORT_DOMAIN_TOKENS = new Set(["pv", "ai", "ev", "kw", "mw", "gw", "ac", "dc", "co2", "ml", "uk", "us", "eu"]);
+
+function extractContentTokens(text: string): string[] {
+  const rawTokens = text
+    .toLowerCase()
+    .replace(/[^a-z0-9.\s-]/g, " ")
+    .split(/[\s-]+/)
+    .map((t) => t.replace(/^\.+|\.+$/g, ""))
+    .filter(
+      (t) =>
+        !ANALYSIS_STOPWORDS.has(t) &&
+        (t.length >= 3 || /^\d+(?:\.\d+)?$/.test(t) || SHORT_DOMAIN_TOKENS.has(t))
+    );
+  return Array.from(new Set(rawTokens));
+}
+
+function buildSourceTokenLookup(sourceText: string): { exact: Set<string>; stems: Set<string> } {
+  const tokens = extractContentTokens(sourceText);
+  const exact = new Set<string>();
+  const stems = new Set<string>();
+  for (const token of tokens) {
+    exact.add(token);
+    stems.add(stemToken(token));
+    const aliases = TOKEN_ALIAS_MAP[token];
+    if (aliases) {
+      for (const alias of aliases) {
+        exact.add(alias);
+        stems.add(stemToken(alias));
+      }
+    }
+  }
+  return { exact, stems };
+}
+
+function countTokenOverlap(
+  claimTokens: string[],
+  sourceLookup: { exact: Set<string>; stems: Set<string> }
+): number {
+  let overlap = 0;
+  for (const token of claimTokens) {
+    if (sourceLookup.exact.has(token) || sourceLookup.stems.has(stemToken(token))) {
+      overlap += 1;
+      continue;
+    }
+    const aliases = TOKEN_ALIAS_MAP[token];
+    if (
+      aliases &&
+      aliases.some((alias) => sourceLookup.exact.has(alias) || sourceLookup.stems.has(stemToken(alias)))
+    ) {
+      overlap += 1;
+    }
+  }
+  return overlap;
+}
+
+function extractNormalizedNumbers(text: string): Set<string> {
+  const found = new Set<string>();
+  const digitMatches = text.match(/\b\d+(?:,\d{3})*(?:\.\d+)?\b/g) ?? [];
+  for (const raw of digitMatches) {
+    found.add(raw.replace(/,/g, ""));
+  }
+  const lower = text.toLowerCase();
+  for (const [word, digit] of Object.entries(NUMBER_WORD_MAP)) {
+    if (new RegExp(`\\b${word}\\b`, "i").test(lower)) {
+      found.add(digit);
+    }
+  }
+  return found;
+}
+
+function containsUnsupportedNumericOrEconomicClaim(claimText: string, sourceText: string): boolean {
+  // 1. Currency symbols or currency codes not present in the source
+  const currencyRegex = /[$€£¥]|\b(?:USD|EUR|GBP|dollars?|euros?|pounds?)\b/i;
+  if (currencyRegex.test(claimText) && !currencyRegex.test(sourceText)) {
+    return true;
+  }
+
+  // 2. Numeric quantities / percentages not present in the source
+  const sourceNumbers = extractNormalizedNumbers(sourceText);
+  const claimDigitMatches = claimText.match(/\b\d+(?:,\d{3})*(?:\.\d+)?\b/g) ?? [];
+  for (const raw of claimDigitMatches) {
+    const normalized = raw.replace(/,/g, "");
+    if (!sourceNumbers.has(normalized)) {
+      return true;
+    }
+  }
+
+  // 3. Invented financial/economic terms not present in the source
+  for (const { regex } of UNSUPPORTED_ECONOMIC_TERM_PATTERNS) {
+    if (regex.test(claimText) && !regex.test(sourceText)) {
+      return true;
+    }
+  }
+
+  // 4. Invented technical/operational claims not present in the source
+  for (const { regex } of UNSUPPORTED_TECHNICAL_OPERATIONAL_PATTERNS) {
+    if (regex.test(claimText) && !regex.test(sourceText)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function findBestSupportingSentence(sourceText: string, claimText: string): string {
+  const sentences = (sourceText.match(/[^.!?\n]+[.!?]?/g) ?? [])
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 10);
+  if (sentences.length === 0) return "";
+
+  const claimTokens = extractContentTokens(claimText);
+  if (claimTokens.length === 0) return "";
+
+  let bestSentence = "";
+  let bestScore = 0;
+  for (const sentence of sentences) {
+    const lookup = buildSourceTokenLookup(sentence);
+    const score = countTokenOverlap(claimTokens, lookup);
+    if (score > bestScore) {
+      bestScore = score;
+      bestSentence = sentence;
+    }
+  }
+
+  return bestScore >= 1 ? bestSentence : "";
+}
+
+function hasSourceSupport(
+  claimText: string,
+  verifiedQuote: string,
+  sourceText: string,
+  sourceLookup: { exact: Set<string>; stems: Set<string> }
+): boolean {
+  if (!claimText || containsUnsupportedNumericOrEconomicClaim(claimText, sourceText)) {
+    return false;
+  }
+  const claimTokens = extractContentTokens(claimText);
+  if (claimTokens.length === 0) return false;
+  const overlap = countTokenOverlap(claimTokens, sourceLookup);
+  if (verifiedQuote.length > 0) {
+    return overlap >= 1;
+  }
+  if (claimTokens.length >= 5) {
+    return overlap >= 2;
+  }
+  return overlap >= 1;
+}
+
+export function normalizeInsightCategory(
+  rawCategory: string,
+  summary: string,
+  verifiedQuote: string
+): "Key Finding" | "Important Fact" | "Direct Recommendation" | "Inferred Recommendation" | "Conclusion" {
+  const normalized = rawCategory.trim().toLowerCase();
+  const quoteIsPrescriptive = verifiedQuote.length > 0 && DIRECT_RECOMMENDATION_REGEX.test(verifiedQuote);
+  const summaryIsImperative =
+    IMPERATIVE_RECOMMENDATION_START_REGEX.test(summary.trim()) ||
+    /\b(?:should|recommend(?:ed)?|consider\s+\w+ing)\b/i.test(summary);
+
+  if (
+    normalized === "inferred recommendation" ||
+    normalized === "implied recommendation" ||
+    normalized === "ai-inferred recommendation" ||
+    normalized === "suggested recommendation"
+  ) {
+    return "Inferred Recommendation";
+  }
+
+  if (
+    normalized === "recommendation" ||
+    normalized === "direct recommendation" ||
+    normalized === "explicit recommendation" ||
+    normalized === "source recommendation"
+  ) {
+    return quoteIsPrescriptive ? "Direct Recommendation" : "Inferred Recommendation";
+  }
+
+  if (summaryIsImperative && !quoteIsPrescriptive) {
+    return "Inferred Recommendation";
+  }
+
+  if (
+    normalized === "important fact" ||
+    normalized === "fact" ||
+    normalized === "key fact" ||
+    normalized === "evidence" ||
+    normalized === "statistic" ||
+    normalized === "metric" ||
+    normalized === "data point"
+  ) {
+    return "Important Fact";
+  }
+
+  if (
+    normalized === "conclusion" ||
+    normalized === "summary" ||
+    normalized === "outlook" ||
+    normalized === "implication"
+  ) {
+    return "Conclusion";
+  }
+
+  if (
+    normalized === "key finding" ||
+    normalized === "finding" ||
+    normalized === "main finding" ||
+    normalized === "primary finding" ||
+    normalized === "key takeaway"
+  ) {
+    return "Key Finding";
+  }
+
+  return "Key Finding";
+}
+
+interface ParsedActionCandidate {
+  text: string;
+  claimedBasis: "explicit" | "direct" | "inferred" | "unspecified";
+  rawQuote: string;
+}
+
+function stripActionPrefix(raw: string): {
+  text: string;
+  prefixBasis: "explicit" | "direct" | "inferred" | "unspecified";
+} {
+  const trimmed = raw.trim();
+  const inferredMatch = trimmed.match(/^(?:ai[- ]inferred|inferred(?:\s+(?:action|task|recommendation))?)\s*:\s*(.+)$/i);
+  if (inferredMatch) {
+    return { text: inferredMatch[1].trim(), prefixBasis: "inferred" };
+  }
+  const explicitMatch = trimmed.match(/^(?:explicit(?:\s+(?:action|task))?|source[- ]stated)\s*:\s*(.+)$/i);
+  if (explicitMatch) {
+    return { text: explicitMatch[1].trim(), prefixBasis: "explicit" };
+  }
+  const directMatch = trimmed.match(/^(?:direct(?:\s+recommendation)?)\s*:\s*(.+)$/i);
+  if (directMatch) {
+    return { text: directMatch[1].trim(), prefixBasis: "direct" };
+  }
+  return { text: trimmed, prefixBasis: "unspecified" };
+}
+
+function parseActionCandidate(entry: unknown): ParsedActionCandidate | null {
+  if (typeof entry === "string") {
+    const { text, prefixBasis } = stripActionPrefix(entry);
+    if (!text) return null;
+    return { text, claimedBasis: prefixBasis, rawQuote: "" };
+  }
+  if (entry && typeof entry === "object") {
+    const record = entry as Record<string, unknown>;
+    const rawText =
+      typeof record.text === "string"
+        ? record.text
+        : typeof record.item === "string"
+          ? record.item
+          : typeof record.summary === "string"
+            ? record.summary
+            : "";
+    const { text, prefixBasis } = stripActionPrefix(rawText);
+    if (!text) return null;
+
+    const rawBasis = typeof record.basis === "string" ? record.basis.trim().toLowerCase() : "";
+    let claimedBasis: ParsedActionCandidate["claimedBasis"] = prefixBasis;
+    if (rawBasis === "inferred" || rawBasis === "ai-inferred" || rawBasis === "implied") {
+      claimedBasis = "inferred";
+    } else if (rawBasis === "explicit" || rawBasis === "source-stated") {
+      claimedBasis = "explicit";
+    } else if (rawBasis === "direct") {
+      claimedBasis = "direct";
+    }
+
+    const rawQuote = typeof record.exactQuote === "string" ? record.exactQuote.trim() : "";
+    return { text, claimedBasis, rawQuote };
+  }
+  return null;
+}
+
+function normalizeGroundedActionItems(
+  rawItems: unknown,
+  sourceText: string,
+  kind: "task" | "recommendation"
+): string[] {
+  if (!Array.isArray(rawItems)) return [];
+  const sourceLookup = buildSourceTokenLookup(sourceText);
+  const results: string[] = [];
+  const seen = new Set<string>();
+
+  for (const entry of rawItems) {
+    const parsed = parseActionCandidate(entry);
+    if (!parsed) continue;
+
+    const verifiedQuote = parsed.rawQuote
+      ? findMatchingQuoteInSource(sourceText, parsed.rawQuote)
+      : "";
+
+    if (!hasSourceSupport(parsed.text, verifiedQuote, sourceText, sourceLookup)) {
+      continue;
+    }
+
+    const hasProvidedQuote = parsed.rawQuote.length > 0;
+    const supportingPassage = verifiedQuote || findBestSupportingSentence(sourceText, parsed.text);
+    // If a quote was supplied but failed verbatim verification, never certify as Explicit/Direct via fallback
+    const certificationPassage = hasProvidedQuote ? verifiedQuote : supportingPassage;
+    const dedupKey = parsed.text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!dedupKey || seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+
+    if (kind === "task") {
+      const isExplicitInSource =
+        parsed.claimedBasis !== "inferred" &&
+        certificationPassage.length > 0 &&
+        EXPLICIT_ACTION_REGEX.test(certificationPassage);
+      results.push(isExplicitInSource ? `Explicit: ${parsed.text}` : `AI-inferred: ${parsed.text}`);
+    } else {
+      const isDirectInSource =
+        parsed.claimedBasis !== "inferred" &&
+        certificationPassage.length > 0 &&
+        DIRECT_RECOMMENDATION_REGEX.test(certificationPassage);
+      results.push(isDirectInSource ? `Direct: ${parsed.text}` : `AI-inferred: ${parsed.text}`);
+    }
+
+    if (results.length >= 5) break;
+  }
+
+  return results;
+}
+
+function normalizeGroundedDecisions(rawDecisions: unknown, sourceText: string): string[] {
+  if (!Array.isArray(rawDecisions)) return [];
+  // Short-circuit: if the source text contains no actual decision/commitment phrasing at all,
+  // never return fabricated decisions.
+  if (!EXPLICIT_DECISION_REGEX.test(sourceText)) {
+    return [];
+  }
+
+  const sourceLookup = buildSourceTokenLookup(sourceText);
+  const results: string[] = [];
+  const seen = new Set<string>();
+
+  for (const entry of rawDecisions) {
+    const parsed = parseActionCandidate(entry);
+    if (!parsed || parsed.claimedBasis === "inferred") continue;
+
+    const verifiedQuote = parsed.rawQuote
+      ? findMatchingQuoteInSource(sourceText, parsed.rawQuote)
+      : "";
+
+    if (!hasSourceSupport(parsed.text, verifiedQuote, sourceText, sourceLookup)) {
+      continue;
+    }
+
+    const supportingPassage = verifiedQuote || findBestSupportingSentence(sourceText, parsed.text);
+    if (!supportingPassage || !EXPLICIT_DECISION_REGEX.test(supportingPassage)) {
+      continue;
+    }
+
+    const dedupKey = parsed.text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!dedupKey || seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+
+    results.push(parsed.text);
+    if (results.length >= 5) break;
+  }
+
+  return results;
+}
+
 export function verifyAndNormalizeAnalysis(
   raw: unknown,
   sourceText: string,
@@ -758,16 +1327,24 @@ export function verifyAndNormalizeAnalysis(
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
     .map((item, idx) => {
       const candidateQuote = typeof item.exactQuote === "string" ? item.exactQuote : "";
-      const verifiedQuote = findMatchingQuoteInSource(sourceText, candidateQuote);
+      const matchedQuote = findMatchingQuoteInSource(sourceText, candidateQuote);
+      const summary = typeof item.summary === "string" ? item.summary.trim() : "";
+      const hasUnsupportedClaim =
+        summary.length > 0 && containsUnsupportedNumericOrEconomicClaim(summary, sourceText);
+      const exactQuote =
+        !hasUnsupportedClaim && matchedQuote.length > 0 && sourceText.includes(matchedQuote)
+          ? matchedQuote
+          : "";
+      const rawCategory =
+        typeof item.category === "string" && item.category.trim()
+          ? item.category.trim()
+          : "Key Finding";
       return {
         id: typeof item.id === "number" && Number.isFinite(item.id) ? item.id : idx + 1,
-        category:
-          typeof item.category === "string" && item.category.trim()
-            ? item.category.trim()
-            : "Key Finding",
-        summary: typeof item.summary === "string" ? item.summary.trim() : "",
-        exactQuote: verifiedQuote,
-        hasEvidence: verifiedQuote.length > 0,
+        category: normalizeInsightCategory(rawCategory, summary, exactQuote),
+        summary,
+        exactQuote,
+        hasEvidence: exactQuote.length > 0,
       };
     })
     .filter((item) => item.summary.length > 0)
@@ -783,6 +1360,14 @@ export function verifyAndNormalizeAnalysis(
           .map((v) => v.trim())
       : [];
 
+  const tasks = normalizeGroundedActionItems(rawActions.tasks, sourceText, "task");
+  const decisions = normalizeGroundedDecisions(rawActions.decisions, sourceText);
+  const recommendations = normalizeGroundedActionItems(
+    rawActions.recommendations,
+    sourceText,
+    "recommendation"
+  );
+
   const rawStudy = (data.study && typeof data.study === "object" ? data.study : {}) as Record<
     string,
     unknown
@@ -791,26 +1376,25 @@ export function verifyAndNormalizeAnalysis(
     rawStudy.notes && typeof rawStudy.notes === "object" ? rawStudy.notes : {}
   ) as Record<string, unknown>;
 
-  const cleanNoteItems = (val: unknown) =>
-    Array.isArray(val)
-      ? val
-          .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-          .map((item) => ({
-            term: typeof item.term === "string" ? item.term.trim() : "",
-            detail: typeof item.detail === "string" ? item.detail.trim() : "",
-          }))
-          .filter((item) => item.term.length > 0 && item.detail.length > 0)
-      : [];
+  const cleanNoteItems = (val: unknown) => {
+    if (!Array.isArray(val)) return [];
+    const seenTerms = new Set<string>();
+    const items: Array<{ term: string; detail: string }> = [];
+    for (const item of val) {
+      if (!item || typeof item !== "object") continue;
+      const rec = item as Record<string, unknown>;
+      const term = typeof rec.term === "string" ? rec.term.trim() : "";
+      const detail = typeof rec.detail === "string" ? rec.detail.trim() : "";
+      if (!term || !detail) continue;
+      const key = normalizeQuestionText(`${term} ${detail}`);
+      if (!key || seenTerms.has(key)) continue;
+      seenTerms.add(key);
+      items.push({ term, detail });
+    }
+    return items;
+  };
 
-  const flashcards = Array.isArray(rawStudy.flashcards)
-    ? rawStudy.flashcards
-        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-        .map((item) => ({
-          q: typeof item.q === "string" ? item.q.trim() : "",
-          a: typeof item.a === "string" ? item.a.trim() : "",
-        }))
-        .filter((item) => item.q.length > 0 && item.a.length > 0)
-    : [];
+  const flashcards = normalizeAndValidateFlashcards(rawStudy.flashcards, sourceText);
 
   const quizCandidates = extractQuizCandidates(rawStudy.quiz ?? rawStudy.questions ?? data.quiz);
   const quiz = normalizeAndValidateQuizItems(quizCandidates, requestedQuizCount);
@@ -825,11 +1409,17 @@ export function verifyAndNormalizeAnalysis(
         .map((item) => {
           const statement = typeof item.statement === "string" ? item.statement.trim() : "";
           const candidateQuote = typeof item.exactQuote === "string" ? item.exactQuote : "";
-          const verifiedQuote = findMatchingQuoteInSource(sourceText, candidateQuote);
+          const matchedQuote = findMatchingQuoteInSource(sourceText, candidateQuote);
+          const hasUnsupportedClaim =
+            statement.length > 0 && containsUnsupportedNumericOrEconomicClaim(statement, sourceText);
+          const exactQuote =
+            !hasUnsupportedClaim && matchedQuote.length > 0 && sourceText.includes(matchedQuote)
+              ? matchedQuote
+              : "";
           return {
             statement,
-            exactQuote: verifiedQuote,
-            hasEvidence: verifiedQuote.length > 0,
+            exactQuote,
+            hasEvidence: exactQuote.length > 0,
           };
         })
         .filter((item) => item.statement.length > 0)
@@ -843,9 +1433,9 @@ export function verifyAndNormalizeAnalysis(
     topics,
     insights,
     actions: {
-      tasks: cleanList(rawActions.tasks),
-      decisions: cleanList(rawActions.decisions),
-      recommendations: cleanList(rawActions.recommendations),
+      tasks,
+      decisions,
+      recommendations,
     },
     study: {
       notes: {
@@ -970,7 +1560,89 @@ export function extractQuizCandidates(payload: unknown): unknown[] {
   return [];
 }
 
-function parseCorrectIndex(record: Record<string, unknown>): number {
+export function calculateTargetFlashcardCount(sourceText: string): number {
+  const words = sourceText
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  if (words < 80) return 4;
+  if (words < 250) return 6;
+  if (words < 600) return 8;
+  return 10;
+}
+
+export function normalizeAndValidateFlashcards(
+  rawFlashcards: unknown,
+  sourceText: string = "",
+  maxCards: number = 12
+): Array<{ q: string; a: string }> {
+  if (!Array.isArray(rawFlashcards)) return [];
+
+  const accepted: Array<{ q: string; a: string }> = [];
+  const acceptedQuestions: string[] = [];
+  const seenPairs = new Set<string>();
+  const trimmedSource = sourceText.trim();
+
+  for (const item of rawFlashcards) {
+    if (accepted.length >= maxCards) break;
+    if (!item || typeof item !== "object") continue;
+
+    const rec = item as Record<string, unknown>;
+    const rawQ =
+      typeof rec.q === "string"
+        ? rec.q
+        : typeof rec.question === "string"
+          ? rec.question
+          : typeof rec.front === "string"
+            ? rec.front
+            : "";
+    const rawA =
+      typeof rec.a === "string"
+        ? rec.a
+        : typeof rec.answer === "string"
+          ? rec.answer
+          : typeof rec.back === "string"
+            ? rec.back
+            : "";
+
+    const q = rawQ.trim();
+    const a = rawA.trim();
+    if (!q || !a) continue;
+
+    const normQ = normalizeQuestionText(q);
+    const normA = normalizeQuestionText(a);
+    if (!normQ || !normA || normQ === normA) continue;
+
+    if (trimmedSource.length > 0 && containsUnsupportedNumericOrEconomicClaim(`${q} ${a}`, trimmedSource)) {
+      continue;
+    }
+
+    const pairKey = `${normQ}::${normA}`;
+    if (seenPairs.has(pairKey) || isNearDuplicateQuestion(q, acceptedQuestions)) {
+      continue;
+    }
+
+    seenPairs.add(pairKey);
+    acceptedQuestions.push(q);
+    accepted.push({ q, a });
+  }
+
+  return accepted;
+}
+
+function cleanQuizOptionText(raw: string): string {
+  return raw.trim().replace(/^[A-Da-d][\.\):]\s+/, "").trim();
+}
+
+function normalizeQuizOptionKey(option: string): string {
+  return cleanQuizOptionText(option)
+    .toLowerCase()
+    .replace(/[.,;:!?]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseCorrectIndex(record: Record<string, unknown>, options: string[]): number {
   const raw =
     record.correct !== undefined
       ? record.correct
@@ -980,10 +1652,47 @@ function parseCorrectIndex(record: Record<string, unknown>): number {
           ? record.correctIndex
           : record.answerIndex;
 
+  let resolvedIndex = -1;
+
   if (typeof raw === "number" && Number.isInteger(raw)) {
-    return raw;
+    resolvedIndex = raw;
+  } else if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (/^[0-3]$/.test(trimmed)) {
+      resolvedIndex = Number(trimmed);
+    } else if (/^[A-Da-d]$/.test(trimmed)) {
+      resolvedIndex = trimmed.toUpperCase().charCodeAt(0) - 65;
+    }
   }
-  return -1;
+
+  const rawAnswerText =
+    typeof record.correctAnswer === "string"
+      ? record.correctAnswer.trim()
+      : typeof record.answer === "string"
+        ? record.answer.trim()
+        : "";
+
+  if (rawAnswerText) {
+    const letterMatch = rawAnswerText.match(/^([A-Da-d])(?:[\.\):])?$/);
+    let textMatchedIndex = -1;
+    if (letterMatch) {
+      textMatchedIndex = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+    } else {
+      const targetKey = normalizeQuizOptionKey(rawAnswerText);
+      textMatchedIndex = options.findIndex((opt) => normalizeQuizOptionKey(opt) === targetKey);
+    }
+
+    if (resolvedIndex >= 0 && resolvedIndex < options.length) {
+      // If both numeric index and explicit answer text are provided, they MUST agree
+      if (textMatchedIndex !== -1 && textMatchedIndex !== resolvedIndex) {
+        return -1;
+      }
+    } else if (textMatchedIndex !== -1) {
+      resolvedIndex = textMatchedIndex;
+    }
+  }
+
+  return resolvedIndex;
 }
 
 export function buildQuizMetadata(
@@ -1052,16 +1761,17 @@ export function normalizeAndValidateQuizItems(
         : [];
     const options = rawOptions
       .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
-      .map((v) => v.trim());
+      .map((v) => cleanQuizOptionText(v))
+      .filter((v) => v.length > 0 && !/^[\W_]+$/.test(v));
 
     if (!q || !explanation) continue;
     if (options.length !== REQUIRED_QUIZ_OPTIONS) continue;
 
-    // Ensure all 4 options are distinct (case-insensitive) so there is a single unambiguous answer
-    const uniqueOptionKeys = new Set(options.map((opt) => opt.toLowerCase()));
+    // Ensure all 4 options are distinct (case-, prefix-, and trailing-punctuation-insensitive)
+    const uniqueOptionKeys = new Set(options.map((opt) => normalizeQuizOptionKey(opt)));
     if (uniqueOptionKeys.size !== REQUIRED_QUIZ_OPTIONS) continue;
 
-    const correct = parseCorrectIndex(record);
+    const correct = parseCorrectIndex(record, options);
     if (correct < 0 || correct >= REQUIRED_QUIZ_OPTIONS) continue;
 
     if (isNearDuplicateQuestion(q, acceptedQuestions)) continue;
@@ -1139,7 +1849,10 @@ export function buildSummarySystemInstruction(
   ].join(" ");
 }
 
-function buildAnalyzeSystemInstruction(quizCount: QuizQuestionCount): string {
+function buildAnalyzeSystemInstruction(
+  quizCount: QuizQuestionCount,
+  targetFlashcardCount: number = 6
+): string {
   return `You are Briefly AI's document intelligence engine.
 Extract structured intelligence strictly grounded in the provided source text and return a single valid JSON object matching this exact schema:
 {
@@ -1147,15 +1860,32 @@ Extract structured intelligence strictly grounded in the provided source text an
   "insights": [
     {
       "id": 1,
-      "category": "Key Finding | Important Fact | Recommendation | Conclusion",
-      "summary": "concise insight grounded in the text",
+      "category": "Key Finding | Important Fact | Direct Recommendation | Inferred Recommendation | Conclusion",
+      "summary": "concise insight strictly grounded in the text",
       "exactQuote": "exact verbatim sentence or clause copied character-for-character from the source text, or empty string if none exists"
     }
   ],
   "actions": {
-    "tasks": ["actionable tasks stated or directly implied in the text; return [] if none exist"],
-    "decisions": ["key decisions in the text; return [] if none exist"],
-    "recommendations": ["recommendations in the text; return [] if none exist"]
+    "tasks": [
+      {
+        "text": "concise actionable task grounded in the source",
+        "basis": "explicit | inferred",
+        "exactQuote": "exact verbatim sentence or clause from the source supporting this action"
+      }
+    ],
+    "decisions": [
+      {
+        "text": "actual decision explicitly stated or committed in the source text",
+        "exactQuote": "exact verbatim quote proving the decision was actually made"
+      }
+    ],
+    "recommendations": [
+      {
+        "text": "evidence-grounded recommendation with zero invented economic, technical, or operational claims",
+        "basis": "direct | inferred",
+        "exactQuote": "exact verbatim sentence or clause from the source supporting this recommendation"
+      }
+    ]
   },
   "study": {
     "notes": {
@@ -1195,11 +1925,29 @@ Extract structured intelligence strictly grounded in the provided source text an
   }
 }
 CRITICAL Rules:
-- Never fabricate facts, statistics, or quotes.
-- Every "exactQuote" in "insights" and "grounding.supportedFacts" must be copied character-for-character from the source text (or "" if no verbatim match exists).
+- Never fabricate facts, statistics, quotes, economic claims, technical specifications, or operational claims.
+- Every "exactQuote" in "insights", "actions", and "grounding.supportedFacts" MUST be copied character-for-character verbatim from the source text (or "" if no verbatim match exists).
+- Insight Trace categories:
+  * Use "Key Finding" for primary findings/outcomes reported by the source.
+  * Use "Important Fact" for concrete facts, metrics, mechanisms, or policy/contextual updates stated in the source.
+  * Use "Direct Recommendation" ONLY when the source text explicitly recommends, advises, urges, or prescribes a course of action.
+  * Use "Inferred Recommendation" when a recommendation is logically inferred from descriptive facts in the source rather than directly advised by the source.
+  * Use "Conclusion" for overarching takeaways stated by the source.
+- Explicit vs Inferred Actions ("actions.tasks"):
+  * Set "basis": "explicit" ONLY if the source text directly instructs or mandates that action.
+  * Set "basis": "inferred" for any logical next step inferred from descriptive source findings. NEVER present an inferred action as an instruction explicitly given by the source.
+  * Return [] if no grounded actions apply.
+- Grounded Recommendations ("actions.recommendations"):
+  * Every recommendation MUST be supported by source evidence ("exactQuote").
+  * Set "basis": "direct" ONLY if the source explicitly recommends or advises it; otherwise set "basis": "inferred".
+  * NEVER invent economic claims (e.g. unstated cost savings, ROI, tax credits, subsidies, revenue, payback figures), technical claims, or operational claims not present in the source.
+- Strict Decision Extraction ("actions.decisions"):
+  * Return [] whenever NO actual decision is explicitly stated or committed in the source text (e.g., descriptive research reports, summaries, or technical overviews).
+  * NEVER invent decisions to populate the section, and NEVER turn findings or recommendations into decisions.
 - Clearly separate verbatim source facts ("grounding.supportedFacts"), AI synthesis ("grounding.interpretations"), and missing/unestablished context ("grounding.informationGaps").
+- Flashcards ("study.flashcards"): Generate up to ${targetFlashcardCount} distinct, non-repetitive flashcards calibrated to the document's length and factual content. Each card must focus on a different concept, term, metric, or takeaway strictly supported by the source text; return fewer cards if the source is short rather than repeating or inventing facts.
 - Generate ${quizCount} distinct multiple-choice questions in "quiz" covering different important concepts, facts, mechanisms, metrics, causes, or implications from the source text. Do NOT stop at 1 question and NEVER repeat or closely paraphrase a question.
-- Every quiz item MUST have: a clear "q", exactly 4 distinct non-empty strings in "options", a 0-based integer "correct" index (0, 1, 2, or 3) pointing to the single factually accurate option (vary correct indices across 0, 1, 2, and 3), and a concise source-grounded "explanation".
+- Every quiz item MUST have: a clear "q", exactly 4 meaningful distinct non-empty strings in "options" (no duplicate or letter-prefixed choices), a 0-based integer "correct" index (0, 1, 2, or 3) pointing to the single factually accurate option matching the explanation (vary correct indices across 0, 1, 2, and 3), and a concise source-grounded "explanation".
 - Every quiz question and answer must be strictly supported by the provided source text.
 - Return valid JSON only with no markdown code fences or commentary.`;
 }
@@ -1229,8 +1977,8 @@ CRITICAL Rules:
 - You MUST output an array of ${targetCount} distinct questions unless the source text genuinely lacks enough distinct factual details to create ${targetCount} meaningful questions without inventing facts.
 - If the source text does NOT contain enough distinct information for ${targetCount} grounded questions, set "insufficientSource": true, explain briefly in "reason", and return only the genuinely supported questions. Never invent facts not in the source text.
 - Each question must test a DIFFERENT concept, fact, metric, mechanism, comparison, cause, or implication from the source text. Never repeat or closely paraphrase any question already listed by the user or earlier in your array.
-- Every item MUST have: a clear "q", exactly 4 distinct non-empty strings in "options", a 0-based integer "correct" index (0, 1, 2, or 3) pointing to the single factually accurate option, and a concise source-grounded "explanation".
-- Vary the "correct" index across 0, 1, 2, and 3.
+- Every item MUST have: a clear "q", exactly 4 meaningful, plausible, distinct non-empty strings in "options" (no duplicates and no leading "A."/"B." prefixes), a 0-based integer "correct" index (0, 1, 2, or 3) pointing directly to the single factually accurate option verified by "explanation", and a concise source-grounded "explanation".
+- Double-check that options[correct] is unambiguously the right answer described in "explanation". Vary the "correct" index across 0, 1, 2, and 3.
 - Return valid JSON only with no markdown code fences or commentary.`;
 }
 
@@ -1519,16 +2267,17 @@ export function createApiApp(options: CreateAppOptions = {}) {
 
     try {
       const ai = resolveAiClient();
+      const targetFlashcards = calculateTargetFlashcardCount(validation.text);
       const rawJson = await ai.createJsonCompletion({
         model: getGroqModel(),
         messages: [
           {
             role: "system",
-            content: buildAnalyzeSystemInstruction(validation.quizCount),
+            content: buildAnalyzeSystemInstruction(validation.quizCount, targetFlashcards),
           },
           {
             role: "user",
-            content: `Analyze the following source text for a ${validation.perspective} reader and extract structured intelligence strictly grounded in the text. Generate ${validation.quizCount} distinct, non-duplicate multiple-choice quiz questions (each with exactly 4 distinct options, 1 valid correct index 0-3, and a brief explanation) covering different concepts from the text.\n\nSource text:\n${validation.text}`,
+            content: `Analyze the following source text for a ${validation.perspective} reader and extract structured intelligence strictly grounded in the text. Generate ${validation.quizCount} distinct, non-duplicate multiple-choice quiz questions (each with exactly 4 meaningful distinct options, 1 valid correct index 0-3 matching the explanation, and a brief explanation) covering different concepts from the text, along with up to ${targetFlashcards} distinct, non-repetitive flashcards calibrated to the document's content.\n\nSource text:\n${validation.text}`,
           },
         ],
         signal: abortController.signal,

@@ -8,6 +8,43 @@ interface ActionableIntelligenceProps {
   onCopied?: (label: string) => void;
 }
 
+function parseGroundedItem(text: string): {
+  label: string | null;
+  tone: 'inferred' | 'explicit' | 'direct' | 'plain';
+  body: string;
+} {
+  const inferred = text.match(/^AI-inferred:\s*(.+)$/i);
+  if (inferred) {
+    return { label: 'AI-inferred', tone: 'inferred', body: inferred[1].trim() };
+  }
+  const explicit = text.match(/^Explicit:\s*(.+)$/i);
+  if (explicit) {
+    return { label: 'Explicit', tone: 'explicit', body: explicit[1].trim() };
+  }
+  const direct = text.match(/^Direct:\s*(.+)$/i);
+  if (direct) {
+    return { label: 'Direct', tone: 'direct', body: direct[1].trim() };
+  }
+  return { label: null, tone: 'plain', body: text };
+}
+
+function renderGroundedText(text: string) {
+  const parsed = parseGroundedItem(text);
+  if (!parsed.label) return <span className="min-w-0 break-words">{parsed.body}</span>;
+  const labelColor =
+    parsed.tone === 'inferred'
+      ? 'text-amber-700'
+      : parsed.tone === 'direct'
+        ? 'text-emerald-700'
+        : 'text-violet-700';
+  return (
+    <span className="min-w-0 break-words">
+      <span className={`font-semibold mr-1.5 ${labelColor}`}>{parsed.label}:</span>
+      {parsed.body}
+    </span>
+  );
+}
+
 export function ActionableIntelligence({ actions, onCopied }: ActionableIntelligenceProps) {
   const [copiedKey, setCopiedKey] = useState<'all' | 'tasks' | 'decisions' | 'recommendations' | null>(
     null
@@ -54,14 +91,14 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
     <div id="actionable-intelligence" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs sm:text-sm text-slate-600">
-          Action items, important decisions, and strategic recommendations extracted from your source text.
+          Explicit vs. AI-inferred actions, source-confirmed decisions, and evidence-grounded recommendations extracted from your source text.
         </p>
 
         <button
           type="button"
           onClick={handleCopyAll}
           disabled={!hasAnyActions}
-          className={`briefly-btn-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`briefly-btn-press inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[34px] rounded-lg border text-xs font-semibold disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer ${
             copiedKey === 'all'
               ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900'
@@ -80,10 +117,10 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
         {/* Tasks */}
         <article
           style={stagger(0)}
-          className="briefly-fade-up briefly-card-hover flex flex-col gap-3 p-4 rounded-lg border border-slate-200 bg-white"
+          className="briefly-fade-up briefly-card-hover min-w-0 flex flex-col gap-3 p-4 rounded-lg border border-slate-200 bg-white"
         >
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div className="flex items-center gap-2 min-w-0">
               <CheckSquare className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
               <h3 className="font-display text-sm font-semibold text-slate-900">Action Items</h3>
               <span className="font-mono text-xs text-slate-400 tabular-nums">
@@ -94,7 +131,7 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
               type="button"
               disabled={actions.tasks.length === 0}
               onClick={() => copyText(`Action Items: ${actions.tasks.join('; ')}`, 'tasks')}
-              className={`briefly-btn-press inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer ${
+              className={`briefly-btn-press inline-flex items-center gap-1 px-2.5 sm:px-2 py-2 sm:py-1 min-h-[40px] sm:min-h-0 rounded-md text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer ${
                 copiedKey === 'tasks'
                   ? 'text-emerald-700 bg-emerald-50'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -117,10 +154,10 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
             <ul className="flex flex-col gap-2 text-sm text-slate-700 leading-relaxed">
               {actions.tasks.map((task, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="text-violet-700 font-semibold mt-0.5" aria-hidden="true">
+                  <span className="text-violet-700 font-semibold mt-0.5 shrink-0" aria-hidden="true">
                     •
                   </span>
-                  <span>{task}</span>
+                  {renderGroundedText(task)}
                 </li>
               ))}
             </ul>
@@ -130,10 +167,10 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
         {/* Decisions */}
         <article
           style={stagger(1)}
-          className="briefly-fade-up briefly-card-hover flex flex-col gap-3 p-4 rounded-lg border border-slate-200 bg-white"
+          className="briefly-fade-up briefly-card-hover min-w-0 flex flex-col gap-3 p-4 rounded-lg border border-slate-200 bg-white"
         >
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div className="flex items-center gap-2 min-w-0">
               <Scale className="w-4 h-4 text-slate-700 shrink-0" aria-hidden="true" />
               <h3 className="font-display text-sm font-semibold text-slate-900">
                 Important Decisions
@@ -148,7 +185,7 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
               onClick={() =>
                 copyText(`Important Decisions: ${actions.decisions.join('; ')}`, 'decisions')
               }
-              className={`briefly-btn-press inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer ${
+              className={`briefly-btn-press inline-flex items-center gap-1 px-2.5 sm:px-2 py-2 sm:py-1 min-h-[40px] sm:min-h-0 rounded-md text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer ${
                 copiedKey === 'decisions'
                   ? 'text-emerald-700 bg-emerald-50'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -171,10 +208,10 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
             <ul className="flex flex-col gap-2 text-sm text-slate-700 leading-relaxed">
               {actions.decisions.map((decision, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="text-slate-500 font-semibold mt-0.5" aria-hidden="true">
+                  <span className="text-slate-500 font-semibold mt-0.5 shrink-0" aria-hidden="true">
                     •
                   </span>
-                  <span>{decision}</span>
+                  <span className="min-w-0 break-words">{decision}</span>
                 </li>
               ))}
             </ul>
@@ -184,10 +221,10 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
         {/* Recommendations */}
         <article
           style={stagger(2)}
-          className="briefly-fade-up briefly-card-hover flex flex-col gap-3 p-4 rounded-lg border border-slate-200 bg-white"
+          className="briefly-fade-up briefly-card-hover min-w-0 flex flex-col gap-3 p-4 rounded-lg border border-slate-200 bg-white"
         >
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div className="flex items-center gap-2 min-w-0">
               <Lightbulb className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
               <h3 className="font-display text-sm font-semibold text-slate-900">
                 Recommendations
@@ -205,7 +242,7 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
                   'recommendations'
                 )
               }
-              className={`briefly-btn-press inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer ${
+              className={`briefly-btn-press inline-flex items-center gap-1 px-2.5 sm:px-2 py-2 sm:py-1 min-h-[40px] sm:min-h-0 rounded-md text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer ${
                 copiedKey === 'recommendations'
                   ? 'text-emerald-700 bg-emerald-50'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -228,10 +265,10 @@ export function ActionableIntelligence({ actions, onCopied }: ActionableIntellig
             <ul className="flex flex-col gap-2 text-sm text-slate-700 leading-relaxed">
               {actions.recommendations.map((rec, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="text-emerald-700 font-semibold mt-0.5" aria-hidden="true">
+                  <span className="text-emerald-700 font-semibold mt-0.5 shrink-0" aria-hidden="true">
                     •
                   </span>
-                  <span>{rec}</span>
+                  {renderGroundedText(rec)}
                 </li>
               ))}
             </ul>

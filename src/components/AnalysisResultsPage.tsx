@@ -86,7 +86,7 @@ export function AnalysisResultsPage({
       <section className="bg-white border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-4">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div className="flex flex-col gap-1.5 max-w-3xl">
+            <div className="flex flex-col gap-1.5 max-w-3xl min-w-0">
               <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                 <span>Workspace</span>
                 <span aria-hidden="true">/</span>
@@ -96,7 +96,7 @@ export function AnalysisResultsPage({
                 Analysis Results
               </h1>
               {documentTitle ? (
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed truncate">
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed line-clamp-2 sm:truncate break-words">
                   {documentTitle}
                 </p>
               ) : (
@@ -111,7 +111,7 @@ export function AnalysisResultsPage({
               <button
                 type="button"
                 onClick={onGoToSummarizer}
-                className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 <span>Summarizer</span>
@@ -122,7 +122,7 @@ export function AnalysisResultsPage({
                   <button
                     type="button"
                     onClick={onGenerateAnalysis}
-                    className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Refresh Analysis</span>
@@ -131,7 +131,7 @@ export function AnalysisResultsPage({
                   <button
                     type="button"
                     onClick={onGoToStudyMode}
-                    className="group briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg bg-violet-700 text-white text-xs sm:text-sm font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="group briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg bg-violet-700 text-white text-xs sm:text-sm font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <GraduationCap className="w-4 h-4" aria-hidden="true" />
                     <span>Smart Study Mode</span>
@@ -340,7 +340,7 @@ export function AnalysisResultsPage({
             {/* Mode Switcher: Analysis Overview vs Source-Grounded Understanding Report */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div
-                className="inline-flex items-center p-1 rounded-lg bg-slate-200/70"
+                className="grid grid-cols-1 min-[390px]:grid-cols-2 sm:inline-flex w-full sm:w-auto items-center p-1 rounded-lg bg-slate-200/70 gap-1"
                 role="tablist"
                 aria-label="Analysis results view"
               >
@@ -349,13 +349,13 @@ export function AnalysisResultsPage({
                   role="tab"
                   aria-selected={viewMode === 'overview'}
                   onClick={() => setViewMode('overview')}
-                  className={`briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                  className={`briefly-btn-press inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
                     viewMode === 'overview'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <FileSearch className="w-4 h-4 text-violet-700" aria-hidden="true" />
+                  <FileSearch className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
                   <span>Analysis Overview</span>
                 </button>
                 <button
@@ -363,13 +363,13 @@ export function AnalysisResultsPage({
                   role="tab"
                   aria-selected={viewMode === 'report'}
                   onClick={() => setViewMode('report')}
-                  className={`briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                  className={`briefly-btn-press inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
                     viewMode === 'report'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <ShieldCheck className="w-4 h-4 text-violet-700" aria-hidden="true" />
+                  <ShieldCheck className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
                   <span>Understanding Report</span>
                 </button>
               </div>
@@ -406,10 +406,10 @@ export function AnalysisResultsPage({
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+                  <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
                     <article
                       style={stagger(0)}
-                      className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                      className="briefly-fade-up min-w-0 rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-slate-500">Word Count</span>
@@ -424,7 +424,7 @@ export function AnalysisResultsPage({
 
                     <article
                       style={stagger(1)}
-                      className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                      className="briefly-fade-up min-w-0 rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-slate-500">Character Count</span>
@@ -439,7 +439,7 @@ export function AnalysisResultsPage({
 
                     <article
                       style={stagger(2)}
-                      className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                      className="briefly-fade-up min-w-0 rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-slate-500">Reading Time</span>
@@ -454,7 +454,7 @@ export function AnalysisResultsPage({
 
                     <article
                       style={stagger(3)}
-                      className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                      className="briefly-fade-up min-w-0 rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-slate-500">Key Topics</span>
@@ -467,7 +467,7 @@ export function AnalysisResultsPage({
                           No topics extracted
                         </p>
                       ) : (
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs sm:text-sm font-semibold text-slate-900 leading-snug">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs sm:text-sm font-semibold text-slate-900 leading-snug break-words">
                           {analysis.topics.map((topic, idx) => (
                             <span
                               key={`${topic}-${idx}`}

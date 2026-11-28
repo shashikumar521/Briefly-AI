@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import test from "node:test";
 import {
   buildGroqModelOptions,
+  calculateTargetFlashcardCount,
   createApiApp,
   DEFAULT_GROQ_MODEL,
   DEFAULT_QUIZ_QUESTION_COUNT,
@@ -10,12 +11,15 @@ import {
   getGroqModel,
   GroqProviderError,
   MAX_INPUT_LENGTH,
+  normalizeAndValidateFlashcards,
   normalizeAndValidateQuizItems,
+  normalizeInsightCategory,
   REQUIRED_QUIZ_OPTIONS,
   verifyAndNormalizeAnalysis,
   type GroqChatMessage,
   type GroqClientLike,
 } from "../server.ts";
+import { DEFAULT_ANALYSIS, SAMPLE_ARTICLE } from "../src/data/defaultContent.ts";
 import {
   areAllQuestionsAnswered,
   computeQuizSummary,
@@ -119,9 +123,9 @@ function createSuccessGroqClient(capturedCalls: Array<{ model: string; messages:
           },
         ],
         actions: {
-          tasks: ["Review interconnection standards."],
+          tasks: ["Assess solar microgrid transmission losses."],
           decisions: [],
-          recommendations: ["Co-locate rooftop solar and storage."],
+          recommendations: ["Evaluate distributed solar microgrids to lower transmission losses."],
         },
         study: {
           notes: {
@@ -418,9 +422,11 @@ test("9. Insight Trace evidence verification, Actionable Intelligence, and Smart
     );
     assert.equal(data.insights[1].hasEvidence, false);
     assert.equal(data.insights[1].exactQuote, "");
-    assert.deepEqual(data.actions.tasks, ["Review interconnection standards."]);
+    assert.deepEqual(data.actions.tasks, ["AI-inferred: Assess solar microgrid transmission losses."]);
     assert.deepEqual(data.actions.decisions, []);
-    assert.deepEqual(data.actions.recommendations, ["Co-locate rooftop solar and storage."]);
+    assert.deepEqual(data.actions.recommendations, [
+      "AI-inferred: Evaluate distributed solar microgrids to lower transmission losses.",
+    ]);
     assert.equal(data.study.notes.leftItems.length, 1);
     assert.equal(data.study.flashcards.length, 1);
     assert.equal(data.study.quiz.length, 1);
@@ -1653,5 +1659,533 @@ test("24. Source-Grounded Understanding Report separates facts, interpretations,
     "briefly-understanding-report-distributed-solar-microgrids-2026-study.md"
   );
 });
+
+test("25. Renewable Energy sample document extraction distinguishes explicit vs AI-inferred actions, grounds battery storage recommendation, rejects unsupported economic claims, returns zero decisions, and preserves verbatim quotes", async () => {
+  // Part A: Verify DEFAULT_ANALYSIS for SAMPLE_ARTICLE directly
+  assert.equal(DEFAULT_ANALYSIS.actions.decisions.length, 0);
+  assert.equal(DEFAULT_ANALYSIS.actions.tasks.length, 2);
+  for (const task of DEFAULT_ANALYSIS.actions.tasks) {
+    assert.ok(
+      task.startsWith("AI-inferred:"),
+      `Expected inferred task to be clearly labelled AI-inferred: ${task}`
+    );
+  }
+  assert.ok(DEFAULT_ANALYSIS.actions.recommendations.length >= 1);
+  const batteryRec = DEFAULT_ANALYSIS.actions.recommendations.find((r) =>
+    /battery storage/i.test(r)
+  );
+  assert.ok(batteryRec, "Expected battery storage recommendation in DEFAULT_ANALYSIS");
+  assert.ok(
+    batteryRec.startsWith("AI-inferred:"),
+    `Expected battery storage recommendation to be labelled AI-inferred: ${batteryRec}`
+  );
+
+  // Every Insight Trace quotation and supportedFact quotation must exist verbatim in SAMPLE_ARTICLE
+  const allowedCategories = new Set([
+    "Key Finding",
+    "Important Fact",
+    "Direct Recommendation",
+    "Inferred Recommendation",
+    "Conclusion",
+  ]);
+  for (const insight of DEFAULT_ANALYSIS.insights) {
+    assert.ok(
+      allowedCategories.has(insight.category),
+      `Unexpected Insight Trace category: ${insight.category}`
+    );
+    assert.equal(insight.hasEvidence, true);
+    assert.ok(
+      SAMPLE_ARTICLE.includes(insight.exactQuote),
+      `Quote not verbatim in SAMPLE_ARTICLE: ${insight.exactQuote}`
+    );
+  }
+  const batteryInsight = DEFAULT_ANALYSIS.insights.find((i) => /battery storage/i.test(i.exactQuote));
+  assert.equal(batteryInsight?.category, "Inferred Recommendation");
+
+  for (const fact of DEFAULT_ANALYSIS.grounding?.supportedFacts ?? []) {
+    assert.equal(fact.hasEvidence, true);
+    assert.ok(
+      SAMPLE_ARTICLE.includes(fact.exactQuote),
+      `Supported fact quote not verbatim in SAMPLE_ARTICLE: ${fact.exactQuote}`
+    );
+  }
+
+  // Part B: Adversarial POST /api/analyze payload against SAMPLE_ARTICLE
+  // Simulates an LLM that forgets to label inferred items, misclassifies descriptive text as Recommendation,
+  // fabricates economic claims and decisions, and alters quote wording slightly.
+  const adversarialClient = (): GroqClientLike => ({
+    async createChatStream() {
+      async function* gen() {
+        yield "Summary";
+      }
+      return gen();
+    },
+    async createJsonCompletion() {
+      return JSON.stringify({
+        topics: ["Solar Microgrids", "Grid Resilience", "Energy Policy"],
+        insights: [
+          {
+            id: 1,
+            category: "Key Finding",
+            summary: "Distributed solar microgrids cut transmission losses by up to 34%.",
+            exactQuote:
+              "Recent advances in distributed solar microgrids have enabled rural municipalities to reduce transmission losses by up to 34% while improving grid resilience during severe weather events.",
+          },
+          {
+            id: 2,
+            category: "Important Fact",
+            summary: "Upfront costs were offset within 4.5 years across 42 regional deployments.",
+            exactQuote:
+              "Researchers at the Energy Systems Institute analyzed 42 regional deployments over three years and found that upfront installation costs were offset within 4.5 years through lower peak-demand tariffs and reduced outage downtime.",
+          },
+          {
+            id: 3,
+            category: "Recommendation",
+            summary:
+              "Pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software.",
+            exactQuote:
+              "Unlike centralized power plants that rely on long-distance high-voltage lines, community microgrids pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software.",
+          },
+          {
+            id: 4,
+            category: "Important Fact",
+            summary: "Paraphrased non-verbatim claim.",
+            exactQuote: "Policymakers passed a new federal statute requiring 50% solar adoption.",
+          },
+        ],
+        actions: {
+          tasks: [
+            {
+              text: "Audit updated interconnection standards for shared neighborhood energy systems.",
+              basis: "explicit",
+              exactQuote:
+                "Policymakers are now updating interconnection standards to accelerate permitting for shared neighborhood energy systems.",
+            },
+            {
+              text: "Model 4.5-year cost recovery against lower peak-demand tariffs and reduced outage downtime.",
+              basis: "explicit",
+              exactQuote:
+                "upfront installation costs were offset within 4.5 years through lower peak-demand tariffs and reduced outage downtime.",
+            },
+          ],
+          decisions: [
+            {
+              text: "Prioritize community microgrids over centralized high-voltage power plants.",
+              exactQuote:
+                "Unlike centralized power plants that rely on long-distance high-voltage lines, community microgrids pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software.",
+            },
+            {
+              text: "Include automated load-balancing software in baseline deployment specs.",
+              exactQuote:
+                "community microgrids pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software.",
+            },
+          ],
+          recommendations: [
+            {
+              text: "Pair rooftop photovoltaic arrays with localized battery storage for rural municipalities.",
+              basis: "direct",
+              exactQuote:
+                "community microgrids pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software.",
+            },
+            {
+              text: "Deploy battery storage to capture $5M in federal tax credits and achieve a 22% ROI within 2 years.",
+              basis: "direct",
+              exactQuote:
+                "upfront installation costs were offset within 4.5 years through lower peak-demand tariffs and reduced outage downtime.",
+            },
+            {
+              text: "Build microgrids to generate guaranteed savings and carbon credit revenue streams.",
+              basis: "inferred",
+              exactQuote:
+                "reduce transmission losses by up to 34% while improving grid resilience during severe weather events.",
+            },
+          ],
+        },
+        study: {
+          notes: {
+            leftTitle: "Core Concepts",
+            leftItems: [{ term: "Microgrids", detail: "Pair rooftop PV with battery storage." }],
+            rightTitle: "Evidence",
+            rightItems: [{ term: "Payback", detail: "4.5 years across 42 deployments." }],
+          },
+          flashcards: [{ q: "What is the payback period?", a: "Within 4.5 years." }],
+          quiz: Array.from({ length: 10 }, (_, idx) => ({
+            q: `Grounded microgrid comprehension question ${idx + 1} about finding ${idx + 1}?`,
+            options: [`Option ${idx}A`, `Option ${idx}B`, `Option ${idx}C`, `Option ${idx}D`],
+            correct: idx % 4,
+            explanation: `Supported by source evidence ${idx + 1}.`,
+          })),
+        },
+        grounding: {
+          supportedFacts: [
+            {
+              statement: "Upfront costs were offset within 4.5 years.",
+              exactQuote:
+                "upfront installation costs were offset within 4.5 years through lower peak-demand tariffs and reduced outage downtime.",
+            },
+          ],
+          interpretations: [
+            "Rural municipalities with severe-weather exposure may benefit from localized microgrids.",
+          ],
+          informationGaps: [
+            "Total installation cost per deployment and battery lifespan are not stated.",
+          ],
+        },
+      });
+    },
+  });
+
+  await withServer(adversarialClient, undefined, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: SAMPLE_ARTICLE, perspective: "professional" }),
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+
+    // 1. Both inferred actions must be clearly labelled AI-inferred (never presented as explicit)
+    assert.equal(data.actions.tasks.length, 2);
+    for (const task of data.actions.tasks) {
+      assert.ok(task.startsWith("AI-inferred:"), `Expected AI-inferred prefix on task: ${task}`);
+      assert.ok(!task.startsWith("Explicit:"), `Task must not be labelled Explicit: ${task}`);
+    }
+
+    // 2. Battery storage recommendation labelled AI-inferred; unsupported economic claims stripped
+    assert.equal(data.actions.recommendations.length, 1);
+    assert.equal(
+      data.actions.recommendations[0],
+      "AI-inferred: Pair rooftop photovoltaic arrays with localized battery storage for rural municipalities."
+    );
+    assert.ok(
+      !data.actions.recommendations.some((r: string) => /\$5M|tax credits|22%|ROI|carbon credit|guaranteed/i.test(r)),
+      "Unsupported economic claims must be rejected"
+    );
+
+    // 3. Zero fabricated decisions when no actual decision is stated in SAMPLE_ARTICLE
+    assert.deepEqual(data.actions.decisions, []);
+
+    // 4. Insight Trace categories normalized accurately & all verified quotes verbatim in SAMPLE_ARTICLE
+    assert.equal(data.insights[0].category, "Key Finding");
+    assert.equal(data.insights[1].category, "Important Fact");
+    assert.equal(data.insights[2].category, "Inferred Recommendation");
+    assert.equal(data.insights[3].hasEvidence, false);
+    assert.equal(data.insights[3].exactQuote, "");
+
+    for (const insight of data.insights) {
+      if (insight.hasEvidence) {
+        assert.ok(
+          SAMPLE_ARTICLE.includes(insight.exactQuote),
+          `Verified insight quote must exist verbatim in SAMPLE_ARTICLE: ${insight.exactQuote}`
+        );
+      }
+    }
+  });
+});
+
+test("26. Positive controls preserve genuine explicit actions, direct recommendations, and stated organizational decisions", () => {
+  const decisionDoc =
+    "Following the Q2 reliability review, the municipal utility board formally decided to migrate 14 coastal substations to automated load-balancing controls. Operations engineers must submit site readiness checklists by October 15. The engineering committee strongly recommends pairing localized battery storage with backup inverters at every coastal facility.";
+
+  const normalized = verifyAndNormalizeAnalysis(
+    {
+      topics: ["Grid Modernization", "Coastal Reliability"],
+      insights: [
+        {
+          id: 1,
+          category: "Recommendation",
+          summary: "Pair localized battery storage with backup inverters at every coastal facility.",
+          exactQuote:
+            "The engineering committee strongly recommends pairing localized battery storage with backup inverters at every coastal facility.",
+        },
+      ],
+      actions: {
+        tasks: [
+          {
+            text: "Operations engineers must submit site readiness checklists by October 15.",
+            basis: "explicit",
+            exactQuote: "Operations engineers must submit site readiness checklists by October 15.",
+          },
+        ],
+        decisions: [
+          {
+            text: "Migrate 14 coastal substations to automated load-balancing controls.",
+            exactQuote:
+              "the municipal utility board formally decided to migrate 14 coastal substations to automated load-balancing controls.",
+          },
+        ],
+        recommendations: [
+          {
+            text: "Pair localized battery storage with backup inverters at every coastal facility.",
+            basis: "direct",
+            exactQuote:
+              "The engineering committee strongly recommends pairing localized battery storage with backup inverters at every coastal facility.",
+          },
+        ],
+      },
+      study: {
+        notes: { leftTitle: "Core", leftItems: [], rightTitle: "Evidence", rightItems: [] },
+        flashcards: [],
+        quiz: [],
+      },
+    },
+    decisionDoc
+  );
+
+  assert.equal(normalized.insights[0].category, "Direct Recommendation");
+  assert.equal(normalized.insights[0].hasEvidence, true);
+  assert.ok(decisionDoc.includes(normalized.insights[0].exactQuote));
+  assert.deepEqual(normalized.actions.tasks, [
+    "Explicit: Operations engineers must submit site readiness checklists by October 15.",
+  ]);
+  assert.deepEqual(normalized.actions.decisions, [
+    "Migrate 14 coastal substations to automated load-balancing controls.",
+  ]);
+  assert.deepEqual(normalized.actions.recommendations, [
+    "Direct: Pair localized battery storage with backup inverters at every coastal facility.",
+  ]);
+  assert.equal(
+    normalizeInsightCategory(
+      "Recommendation",
+      "Deploy battery storage.",
+      "Community microgrids pair solar with battery storage."
+    ),
+    "Inferred Recommendation"
+  );
+});
+
+test("27. Analysis validation rejects unsupported technical claims, refuses to certify fabricated quotes, and returns empty unsupported lists", () => {
+  const sourceDoc = [
+    "Regional clinics adopted electronic appointment reminders across 12 rural sites during 2024.",
+    "Missed outpatient visits declined from 24% to 15% over six months after text reminders launched.",
+    "Nurses reported that front-desk staff spent less time making manual follow-up calls.",
+    "No vendor contracts, platform migrations, or formal policy directives were announced in the report.",
+  ].join(" ");
+
+  const normalized = verifyAndNormalizeAnalysis(
+    {
+      executive: "Rural clinics saw fewer missed appointments after introducing text reminders.",
+      bullets: ["Missed outpatient visits declined from 24% to 15% over six months."],
+      insights: [
+        {
+          category: "Important Fact",
+          summary: "Missed outpatient visits declined from 24% to 15% over six months.",
+          exactQuote:
+            "Missed outpatient visits declined from 24% to 15% over six months after text reminders launched.",
+        },
+        {
+          category: "Key Finding",
+          summary: "Clinics migrated to Kubernetes with 99.99% uptime and ISO 27001 certification.",
+          exactQuote:
+            "Regional clinics adopted electronic appointment reminders across 12 rural sites during 2024.",
+        },
+      ],
+      grounding: {
+        supportedFacts: [
+          {
+            statement: "Missed outpatient visits declined from 24% to 15% over six months.",
+            exactQuote:
+              "Missed outpatient visits declined from 24% to 15% over six months after text reminders launched.",
+          },
+          {
+            statement: "Clinics achieved SOC 2 and ISO 27001 compliance on a Kubernetes cluster.",
+            exactQuote:
+              "Regional clinics adopted electronic appointment reminders across 12 rural sites during 2024.",
+          },
+        ],
+        interpretations: [],
+      },
+      intelligence: {
+        type: "Healthcare Report",
+        tone: "Informative",
+        sentiment: "Positive",
+        readingTime: "1 min",
+        topics: ["Healthcare", "Outpatient Care"],
+      },
+      actions: {
+        tasks: [
+          {
+            text: "Monitor appointment attendance after launching reminders.",
+            basis: "explicit",
+            exactQuote: "Clinic directors must submit weekly attendance audits by Friday.",
+          },
+          {
+            text: "Deploy a blockchain ledger and Kubernetes cluster for 99.99% uptime.",
+            basis: "inferred",
+            exactQuote:
+              "Regional clinics adopted electronic appointment reminders across 12 rural sites during 2024.",
+          },
+        ],
+        decisions: [
+          "Approved a multi-year cloud migration contract with an enterprise vendor.",
+        ],
+        recommendations: [
+          {
+            text: "Adopt Kubernetes microservices with HIPAA and SOC 2 automation.",
+            basis: "direct",
+            exactQuote:
+              "Regional clinics adopted electronic appointment reminders across 12 rural sites during 2024.",
+          },
+        ],
+      },
+      study: {
+        notes: {
+          leftTitle: "Key Concepts",
+          leftItems: [
+            { term: "Appointment Reminders", detail: "Adopted across 12 rural sites during 2024." },
+            { term: "Appointment Reminders", detail: "Adopted across 12 rural sites during 2024." },
+          ],
+          rightTitle: "Outcomes",
+          rightItems: [
+            { term: "Missed Visits", detail: "Declined from 24% to 15% over six months." },
+          ],
+        },
+        flashcards: [],
+        quiz: [],
+      },
+    },
+    sourceDoc
+  );
+
+  // Verbatim quote stays verified; fabricated technical claim is unverified
+  assert.equal(normalized.insights[0].hasEvidence, true);
+  assert.ok(sourceDoc.includes(normalized.insights[0].exactQuote));
+  assert.equal(normalized.insights[1].hasEvidence, false);
+  assert.equal(normalized.insights[1].exactQuote, "");
+
+  // Supported facts reject unsupported SOC 2 / ISO 27001 / Kubernetes claims
+  assert.equal(normalized.grounding?.supportedFacts[0].hasEvidence, true);
+  assert.equal(normalized.grounding?.supportedFacts[1].hasEvidence, false);
+  assert.equal(normalized.grounding?.supportedFacts[1].exactQuote, "");
+
+  // Fabricated exactQuote on an action must NOT be promoted to Explicit:
+  assert.equal(normalized.actions.tasks.length, 1);
+  assert.ok(normalized.actions.tasks[0].startsWith("AI-inferred:"));
+  assert.ok(!normalized.actions.tasks.some((t) => t.startsWith("Explicit:")));
+
+  // Unsupported decisions and unsupported technical recommendations return empty
+  assert.deepEqual(normalized.actions.decisions, []);
+  assert.deepEqual(normalized.actions.recommendations, []);
+
+  // Revision note duplicates are removed cleanly
+  assert.deepEqual(normalized.study.notes.leftItems, [
+    { term: "Appointment Reminders", detail: "Adopted across 12 rural sites during 2024." },
+  ]);
+  assert.equal(normalized.study.notes.rightItems.length, 1);
+});
+
+test("28. Smart Study Mode calibrates flashcard counts, filters invalid flashcards, and enforces quiz option & answer-key integrity", () => {
+  // Flashcard target count scales cleanly with document length
+  assert.equal(calculateTargetFlashcardCount("Short note with ten words about solar grid storage systems."), 4);
+  assert.equal(calculateTargetFlashcardCount(Array(120).fill("word").join(" ")), 6);
+  assert.equal(calculateTargetFlashcardCount(Array(350).fill("word").join(" ")), 8);
+  assert.equal(calculateTargetFlashcardCount(Array(750).fill("word").join(" ")), 10);
+
+  const studySource =
+    "Battery storage deployments rose 35% in 2024 as utilities paired lithium-iron-phosphate packs with solar farms to smooth evening peak demand.";
+
+  const validatedCards = normalizeAndValidateFlashcards(
+    [
+      {
+        q: "How much did battery storage deployments rise in 2024?",
+        a: "Battery storage deployments rose 35% in 2024.",
+      },
+      // Duplicate question with different key names should be deduplicated
+      {
+        question: "How much did battery storage deployments rise in 2024?",
+        answer: "They grew by 35% during 2024.",
+      },
+      // Valid front/back format should be accepted
+      {
+        front: "Which battery chemistry did utilities pair with solar farms?",
+        back: "Utilities paired lithium-iron-phosphate packs with solar farms.",
+      },
+      // Trivial identical Q/A should be rejected
+      {
+        q: "Evening peak demand",
+        a: "Evening peak demand",
+      },
+      // Unsupported economic/technical claim should be rejected
+      {
+        q: "What blockchain platform managed the grid?",
+        a: "A Kubernetes blockchain system guaranteed 99.99% uptime and $50 million in savings.",
+      },
+    ],
+    studySource,
+    10
+  );
+
+  assert.equal(validatedCards.length, 2);
+  assert.equal(validatedCards[0].q, "How much did battery storage deployments rise in 2024?");
+  assert.equal(validatedCards[1].q, "Which battery chemistry did utilities pair with solar farms?");
+
+  const validatedQuiz = normalizeAndValidateQuizItems(
+    [
+      // Valid item with letter prefixes stripped and consistent correct + correctAnswer
+      {
+        q: "By how much did battery storage deployments increase in 2024?",
+        options: ["A. 15%", "B. 35%", "C. 50%", "D. 70%"],
+        correct: 1,
+        correctAnswer: "35%",
+        explanation: "The passage states that battery storage deployments rose 35% in 2024.",
+      },
+      // Valid item using letter answer key ("C")
+      {
+        question: "Why did utilities pair lithium-iron-phosphate packs with solar farms?",
+        options: [
+          "To eliminate all daytime transmission",
+          "To replace residential transformers",
+          "To smooth evening peak demand",
+          "To power municipal rail lines",
+        ],
+        answer: "C",
+        explanation: "Utilities paired the battery packs with solar farms to smooth evening peak demand.",
+      },
+      // Invalid: disguised duplicate options after stripping prefixes & punctuation
+      {
+        q: "Which period saw the 35% deployment increase?",
+        options: ["A. 2024", "B. 2024.", "C. 2022", "D. 2021"],
+        correct: 0,
+        explanation: "Deployments rose in 2024.",
+      },
+      // Invalid: numeric correct index contradicts explicit correctAnswer text
+      {
+        q: "Which battery chemistry is mentioned in the passage?",
+        options: ["Nickel-cadmium", "Lithium-iron-phosphate", "Lead-acid", "Sodium-sulfur"],
+        correct: 0,
+        correctAnswer: "Lithium-iron-phosphate",
+        explanation: "The text explicitly names lithium-iron-phosphate packs.",
+      },
+    ],
+    10
+  );
+
+  assert.equal(validatedQuiz.length, 2);
+  assert.deepEqual(validatedQuiz[0].options, ["15%", "35%", "50%", "70%"]);
+  assert.equal(validatedQuiz[0].correct, 1);
+  assert.equal(validatedQuiz[1].correct, 2);
+
+  // Frontend isValidQuizItem enforces the same disguised-duplicate & punctuation-only checks
+  assert.equal(isValidQuizItem(validatedQuiz[0]), true);
+  assert.equal(
+    isValidQuizItem({
+      q: "Disguised duplicate test?",
+      options: ["A. 2024", "B. 2024.", "C. 2022", "D. 2021"],
+      correct: 0,
+      explanation: "Deployments rose in 2024.",
+    }),
+    false
+  );
+  assert.equal(
+    isValidQuizItem({
+      q: "Punctuation-only option test?",
+      options: ["Valid A", "---", "Valid C", "Valid D"],
+      correct: 0,
+      explanation: "Only valid options should pass.",
+    }),
+    false
+  );
+});
+
 
 

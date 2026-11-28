@@ -14,8 +14,13 @@ function getCategoryStyle(category: string): string {
       return 'text-violet-700';
     case 'Important Fact':
       return 'text-slate-700';
+    case 'Direct Recommendation':
     case 'Recommendation':
       return 'text-emerald-700';
+    case 'Inferred Recommendation':
+      return 'text-amber-700';
+    case 'Conclusion':
+      return 'text-indigo-700';
     default:
       return 'text-slate-600';
   }
@@ -157,7 +162,7 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
                       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <span className={`text-xs font-semibold ${getCategoryStyle(insight.category)}`}>
                       {insight.category}
                     </span>
@@ -169,7 +174,7 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
                           e.stopPropagation();
                           handleSelectInsight(insight.id, true);
                         }}
-                        className={`briefly-btn-press inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                        className={`briefly-btn-press inline-flex items-center gap-1 px-3 sm:px-2.5 py-2 sm:py-1 min-h-[40px] sm:min-h-0 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
                           active
                             ? 'bg-violet-700 text-white shadow-xs'
                             : 'bg-slate-100 text-violet-700 hover:bg-violet-100'
@@ -186,7 +191,9 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
                     )}
                   </div>
 
-                  <p className="text-sm text-slate-800 leading-relaxed">{insight.summary}</p>
+                  <p className="text-sm text-slate-800 leading-relaxed break-words">
+                    {insight.summary}
+                  </p>
                 </div>
               );
             })
@@ -196,7 +203,7 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
         {/* Right: Separate Source Passage Panel */}
         <div
           ref={passageContainerRef}
-          className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col gap-3 scroll-mt-20"
+          className="lg:col-span-7 min-w-0 rounded-xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5 flex flex-col gap-3 scroll-mt-20"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
             <div className="flex items-center gap-2">
@@ -233,7 +240,7 @@ export function InsightTrace({ insights, sourceText }: InsightTraceProps) {
             </div>
           )}
 
-          <div className="briefly-scrollbar max-h-[360px] overflow-y-auto pr-1.5 text-sm text-slate-700 leading-[1.7] whitespace-pre-line">
+          <div className="briefly-scrollbar max-h-[360px] overflow-y-auto pr-1.5 text-sm text-slate-700 leading-[1.7] whitespace-pre-line break-words">
             {renderHighlightedPassage(
               sourceText,
               activeHasEvidence ? activeInsight?.exactQuote ?? '' : '',

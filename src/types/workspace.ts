@@ -11,7 +11,14 @@ export type AppPage = 'home' | 'summarizer' | 'analysis' | 'study' | 'history';
 
 export interface InsightItem {
   id: number;
-  category: 'Key Finding' | 'Important Fact' | 'Recommendation' | 'Conclusion' | string;
+  category:
+    | 'Key Finding'
+    | 'Important Fact'
+    | 'Direct Recommendation'
+    | 'Inferred Recommendation'
+    | 'Recommendation'
+    | 'Conclusion'
+    | string;
   summary: string;
   exactQuote: string;
   hasEvidence?: boolean;

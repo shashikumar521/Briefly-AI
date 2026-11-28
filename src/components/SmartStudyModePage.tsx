@@ -71,7 +71,7 @@ export function SmartStudyModePage({
       <section className="bg-white border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-4">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div className="flex flex-col gap-1.5 max-w-3xl">
+            <div className="flex flex-col gap-1.5 max-w-3xl min-w-0">
               <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                 <span>Workspace</span>
                 <span aria-hidden="true">/</span>
@@ -81,7 +81,7 @@ export function SmartStudyModePage({
                 Smart Study Mode
               </h1>
               {documentTitle ? (
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed truncate">
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed line-clamp-2 sm:truncate break-words">
                   {documentTitle}
                 </p>
               ) : (
@@ -96,7 +96,7 @@ export function SmartStudyModePage({
               <button
                 type="button"
                 onClick={onGoToSummarizer}
-                className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 <span>Summarizer</span>
@@ -105,7 +105,7 @@ export function SmartStudyModePage({
               <button
                 type="button"
                 onClick={onGoToAnalysis}
-                className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <FileSearch className="w-4 h-4 text-violet-700" aria-hidden="true" />
                 <span>Analysis Results</span>
@@ -210,7 +210,7 @@ export function SmartStudyModePage({
                 <button
                   type="button"
                   onClick={onGenerateAnalysis}
-                  className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] rounded-lg bg-violet-700 text-white text-sm font-semibold hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] sm:min-h-[40px] rounded-lg bg-violet-700 text-white text-sm font-semibold hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" aria-hidden="true" />
                   <span>Retry Generation</span>
@@ -219,7 +219,7 @@ export function SmartStudyModePage({
               <button
                 type="button"
                 onClick={onGoToSummarizer}
-                className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 <span>Back to Summarizer</span>
@@ -230,7 +230,7 @@ export function SmartStudyModePage({
 
         {/* 3. EMPTY STATE */}
         {!isAnalyzing && !analysisError && !analysis && (
-          <section className="briefly-fade-up rounded-xl border border-slate-200 bg-white p-8 sm:p-12 flex flex-col items-center text-center gap-4">
+          <section className="briefly-fade-up rounded-xl border border-slate-200 bg-white p-6 sm:p-12 flex flex-col items-center text-center gap-4">
             <BrieflyLogoMark size="lg" animated />
 
             <div className="flex flex-col gap-1.5 max-w-lg">
@@ -252,7 +252,7 @@ export function SmartStudyModePage({
                   <button
                     type="button"
                     onClick={onGenerateAnalysis}
-                    className="briefly-btn-press inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-lg bg-violet-700 text-white text-sm font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="briefly-btn-press inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] sm:min-h-[42px] rounded-lg bg-violet-700 text-white text-sm font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
                     <span>Generate Study Materials</span>
@@ -260,7 +260,7 @@ export function SmartStudyModePage({
                   <button
                     type="button"
                     onClick={onGoToSummarizer}
-                    className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] sm:min-h-[42px] rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                     <span>Edit Source Text</span>
@@ -271,7 +271,7 @@ export function SmartStudyModePage({
                   <button
                     type="button"
                     onClick={onGoToSummarizer}
-                    className="briefly-btn-press inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-lg bg-violet-700 text-white text-sm font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="briefly-btn-press inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] sm:min-h-[42px] rounded-lg bg-violet-700 text-white text-sm font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
                     <span>Go to Summarizer</span>
@@ -280,7 +280,7 @@ export function SmartStudyModePage({
                     <button
                       type="button"
                       onClick={onGoToHistory}
-                      className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] sm:min-h-[42px] rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <History className="w-4 h-4" aria-hidden="true" />
                       <span>Open from History ({historyCount})</span>

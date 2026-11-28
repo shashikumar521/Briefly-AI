@@ -2,9 +2,11 @@ import type { CSSProperties } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Cpu,
   FileSearch,
   FileText,
   History,
+  Layers,
   type LucideIcon,
 } from 'lucide-react';
 import type { AppPage } from '../types/workspace';
@@ -87,10 +89,30 @@ const WORKFLOW_STEPS = [
   },
 ];
 
+const ARCHITECTURE_STACK = [
+  {
+    name: 'React & TypeScript',
+    role: 'Typed five-page single-page workspace (Home, Summarizer, Analysis Results, Smart Study Mode, History) with client-side navigation and browser-local history.',
+  },
+  {
+    name: 'Vite',
+    role: 'Development middleware integration and optimized production bundling for fast initial loads.',
+  },
+  {
+    name: 'Express (Node.js)',
+    role: 'Server-side API layer enforcing input validation, sliding-window rate limiting, SSE streaming, and verbatim source-quote verification.',
+  },
+  {
+    name: 'Groq AI',
+    role: 'Server-side OpenAI-compatible inference powering real-time streamed summaries, structured analysis extraction, flashcards, and configurable quizzes.',
+  },
+];
+
 export function HomePage({ onNavigate, onStartSummarizing }: HomePageProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [featuresRef, featuresVisible] = useInViewOnce<HTMLElement>();
   const [stepsRef, stepsVisible] = useInViewOnce<HTMLElement>();
+  const [aboutRef, aboutVisible] = useInViewOnce<HTMLElement>();
 
   const stagger = (index: number): CSSProperties =>
     ({ '--stagger-index': index }) as CSSProperties;
@@ -117,10 +139,10 @@ export function HomePage({ onNavigate, onStartSummarizing }: HomePageProps) {
   return (
     <div className="bg-white text-slate-900">
       {/* Welcome / Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-violet-50/70 via-white to-white pt-12 pb-14 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
+      <section className="relative overflow-hidden bg-gradient-to-b from-violet-50/70 via-white to-white pt-10 pb-12 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
         <div
           aria-hidden="true"
-          className="briefly-hero-ambient pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[780px] h-[260px] rounded-full bg-radial from-violet-200/40 via-sky-100/25 to-transparent blur-2xl"
+          className="briefly-hero-ambient pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(780px,140vw)] h-[260px] rounded-full bg-radial from-violet-200/40 via-sky-100/25 to-transparent blur-2xl"
         />
         <div
           aria-hidden="true"
@@ -128,31 +150,31 @@ export function HomePage({ onNavigate, onStartSummarizing }: HomePageProps) {
         />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-5">
+          <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-4 sm:gap-5">
             {/* Official Briefly AI Brand Showcase */}
             <BrieflyLogoFull animated />
 
             <h1
               style={stagger(1)}
-              className="briefly-fade-up font-display text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-slate-900 leading-[1.08] text-balance"
+              className="briefly-fade-up font-display text-3xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-slate-900 leading-[1.1] sm:leading-[1.08] text-balance"
             >
               Understand More. Read Less.
             </h1>
 
             <p
               style={stagger(2)}
-              className="briefly-fade-up text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed text-pretty"
+              className="briefly-fade-up text-sm sm:text-lg text-slate-600 max-w-2xl leading-relaxed text-pretty"
             >
               Briefly AI turns lengthy articles, papers, and reports into clear summaries,
               evidence-backed analysis, and structured study materials in one focused workspace.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto pt-1">
               <button
                 type="button"
                 style={stagger(3)}
                 onClick={onStartSummarizing}
-                className="briefly-fade-up group briefly-btn-press inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[46px] rounded-lg bg-violet-700 text-white text-sm sm:text-base font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+                className="briefly-fade-up group briefly-btn-press w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[46px] rounded-lg bg-violet-700 text-white text-sm sm:text-base font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>Start Summarizing</span>
                 <ArrowRight
@@ -165,7 +187,7 @@ export function HomePage({ onNavigate, onStartSummarizing }: HomePageProps) {
                 href="#home-features"
                 style={stagger(4)}
                 onClick={handleExploreFeatures}
-                className="briefly-fade-up briefly-btn-press inline-flex items-center justify-center px-6 py-3 min-h-[46px] rounded-lg border border-slate-200 bg-white text-slate-700 text-sm sm:text-base font-semibold hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+                className="briefly-fade-up briefly-btn-press w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 min-h-[46px] rounded-lg border border-slate-200 bg-white text-slate-700 text-sm sm:text-base font-semibold hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
               >
                 Explore Features
               </a>
@@ -219,28 +241,28 @@ export function HomePage({ onNavigate, onStartSummarizing }: HomePageProps) {
                   onClick={(e) => handleCardClick(e, card.page)}
                   data-visible={featuresVisible}
                   style={stagger(idx + 1)}
-                  className="group briefly-reveal briefly-card-hover flex flex-col justify-between gap-5 p-6 rounded-xl bg-white border border-slate-200 hover:border-violet-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 text-left"
+                  className="group briefly-reveal briefly-card-hover min-w-0 flex flex-col justify-between gap-5 p-5 sm:p-6 rounded-xl bg-white border border-slate-200 hover:border-violet-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 text-left"
                 >
-                  <div className="flex flex-col gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center transition-colors duration-200 group-hover:bg-violet-100/80 group-hover:border-violet-300">
+                  <div className="flex flex-col gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center transition-colors duration-200 group-hover:bg-violet-100/80 group-hover:border-violet-300 shrink-0">
                       <Icon
                         className="w-5 h-5 transition-transform duration-200 group-hover:scale-105"
                         aria-hidden="true"
                       />
                     </div>
 
-                    <div className="flex flex-col gap-1.5">
-                      <h3 className="font-display text-base font-semibold text-slate-900 group-hover:text-violet-700 transition-colors duration-150">
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                      <h3 className="font-display text-base font-semibold text-slate-900 group-hover:text-violet-700 transition-colors duration-150 break-words">
                         {card.title}
                       </h3>
-                      <p className="text-sm text-slate-600 leading-relaxed">{card.description}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed break-words">{card.description}</p>
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 min-h-[28px]">
                     <span>{card.actionLabel}</span>
                     <ArrowRight
-                      className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1"
+                      className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-1"
                       aria-hidden="true"
                     />
                   </span>
@@ -276,17 +298,154 @@ export function HomePage({ onNavigate, onStartSummarizing }: HomePageProps) {
                 key={step.number}
                 data-visible={stepsVisible}
                 style={stagger(idx + 1)}
-                className="group briefly-reveal briefly-card-hover p-6 rounded-xl bg-white border border-slate-200 hover:border-slate-300 flex flex-col gap-2.5"
+                className="group briefly-reveal briefly-card-hover min-w-0 p-5 sm:p-6 rounded-xl bg-white border border-slate-200 hover:border-slate-300 flex flex-col gap-2.5"
               >
                 <span className="inline-block font-mono text-xs font-semibold text-violet-700 tabular-nums transition-transform duration-200 group-hover:translate-x-0.5">
                   {step.number}
                 </span>
-                <h3 className="font-display text-base font-semibold text-slate-900 leading-snug">
+                <h3 className="font-display text-base font-semibold text-slate-900 leading-snug break-words">
                   {step.title}
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{step.description}</p>
+                <p className="text-sm text-slate-600 leading-relaxed break-words">{step.description}</p>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* About Briefly AI & Architecture Section */}
+      <section
+        id="home-about"
+        ref={aboutRef}
+        aria-labelledby="home-about-heading"
+        className="py-12 sm:py-16 border-t border-slate-200 bg-white scroll-mt-20"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
+          <div
+            data-visible={aboutVisible}
+            className="briefly-reveal flex flex-col gap-1.5 max-w-3xl"
+          >
+            <h2
+              id="home-about-heading"
+              className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900"
+            >
+              About Briefly AI
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Briefly AI is a full-stack document reading, verification, and study workspace built
+              for students, researchers, and professionals who need clear takeaways grounded in the
+              original text.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Document-Processing Workflow */}
+            <article
+              data-visible={aboutVisible}
+              style={stagger(1)}
+              className="briefly-reveal lg:col-span-5 min-w-0 p-5 sm:p-6 rounded-xl bg-slate-50/70 border border-slate-200 flex flex-col gap-4"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center shrink-0">
+                  <Layers className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <h3 className="font-display text-base font-semibold text-slate-900">
+                  Document-Processing Workflow
+                </h3>
+              </div>
+
+              <ol className="flex flex-col gap-3 text-sm text-slate-600 leading-relaxed">
+                <li className="flex items-start gap-2.5 min-w-0">
+                  <span className="font-mono text-xs font-semibold text-violet-700 mt-0.5 shrink-0">
+                    1.
+                  </span>
+                  <span className="break-words">
+                    <strong className="font-semibold text-slate-900">Input validation:</strong>{' '}
+                    Plain-text documents (up to 50,000 characters) are sanitized and validated on
+                    the server alongside your chosen length and audience.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5 min-w-0">
+                  <span className="font-mono text-xs font-semibold text-violet-700 mt-0.5 shrink-0">
+                    2.
+                  </span>
+                  <span className="break-words">
+                    <strong className="font-semibold text-slate-900">Real-time streaming:</strong>{' '}
+                    Summaries stream incrementally over Server-Sent Events (SSE) while structured
+                    analysis runs in parallel.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5 min-w-0">
+                  <span className="font-mono text-xs font-semibold text-violet-700 mt-0.5 shrink-0">
+                    3.
+                  </span>
+                  <span className="break-words">
+                    <strong className="font-semibold text-slate-900">Evidence verification:</strong>{' '}
+                    The Express backend checks Insight Trace quotes verbatim against your source
+                    text and labels explicit versus AI-inferred actions and recommendations.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5 min-w-0">
+                  <span className="font-mono text-xs font-semibold text-violet-700 mt-0.5 shrink-0">
+                    4.
+                  </span>
+                  <span className="break-words">
+                    <strong className="font-semibold text-slate-900">Study &amp; local history:</strong>{' '}
+                    Revision notes, flashcards, and configurable 10/15/20-question quizzes are
+                    validated server-side and saved with your document in browser local storage.
+                  </span>
+                </li>
+              </ol>
+            </article>
+
+            {/* Technology Stack & Architecture */}
+            <article
+              data-visible={aboutVisible}
+              style={stagger(2)}
+              className="briefly-reveal lg:col-span-7 min-w-0 p-5 sm:p-6 rounded-xl bg-white border border-slate-200 flex flex-col gap-4"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center shrink-0">
+                  <Cpu className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <h3 className="font-display text-base font-semibold text-slate-900">
+                  Architecture &amp; Technology Stack
+                </h3>
+              </div>
+
+              <p className="text-sm text-slate-600 leading-relaxed break-words">
+                Briefly AI keeps all AI provider credentials strictly on the server. The browser
+                communicates only with local Express API endpoints (
+                <code className="font-mono text-xs text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">
+                  /api/summarize/stream
+                </code>
+                ,{' '}
+                <code className="font-mono text-xs text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">
+                  /api/analyze
+                </code>
+                , and{' '}
+                <code className="font-mono text-xs text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded">
+                  /api/quiz
+                </code>
+                ).
+              </p>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {ARCHITECTURE_STACK.map((layer) => (
+                  <div
+                    key={layer.name}
+                    className="min-w-0 p-3.5 rounded-lg bg-slate-50/70 border border-slate-200/80 flex flex-col gap-1"
+                  >
+                    <dt className="font-display text-sm font-semibold text-slate-900 break-words">
+                      {layer.name}
+                    </dt>
+                    <dd className="text-xs sm:text-sm text-slate-600 leading-relaxed break-words">
+                      {layer.role}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </article>
           </div>
         </div>
       </section>

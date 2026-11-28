@@ -20,7 +20,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
     <div
       aria-live="polite"
       aria-label="Notifications"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-20 z-50 flex flex-col items-stretch sm:items-end gap-2 pointer-events-none"
+      className="fixed bottom-20 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-20 z-50 flex flex-col items-stretch sm:items-end gap-2 pointer-events-none"
     >
       {toasts.map((toast) => {
         const isError = toast.variant === 'error';
@@ -46,7 +46,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
               <Info className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
             )}
 
-            <span className="text-xs sm:text-sm font-medium leading-snug flex-1">
+            <span className="text-xs sm:text-sm font-medium leading-snug flex-1 min-w-0 break-words">
               {toast.message}
             </span>
 
@@ -54,13 +54,13 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Dismiss notification"
-              className={`inline-flex items-center justify-center w-7 h-7 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+              className={`inline-flex items-center justify-center w-9 h-9 sm:w-7 sm:h-7 rounded-md transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                 isSuccess
                   ? 'text-slate-300 hover:text-white hover:bg-slate-800'
                   : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/60'
               }`}
             >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
+              <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
             </button>
           </div>
         );

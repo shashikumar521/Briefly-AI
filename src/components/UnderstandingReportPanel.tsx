@@ -51,6 +51,37 @@ function downloadTextFile(content: string, filename: string, mimeType: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function renderGroundedItemText(text: string) {
+  const inferred = text.match(/^AI-inferred:\s*(.+)$/i);
+  if (inferred) {
+    return (
+      <span className="min-w-0 break-words">
+        <span className="font-semibold text-amber-700 mr-1.5">AI-inferred:</span>
+        {inferred[1].trim()}
+      </span>
+    );
+  }
+  const explicit = text.match(/^Explicit:\s*(.+)$/i);
+  if (explicit) {
+    return (
+      <span className="min-w-0 break-words">
+        <span className="font-semibold text-violet-700 mr-1.5">Explicit:</span>
+        {explicit[1].trim()}
+      </span>
+    );
+  }
+  const direct = text.match(/^Direct:\s*(.+)$/i);
+  if (direct) {
+    return (
+      <span className="min-w-0 break-words">
+        <span className="font-semibold text-emerald-700 mr-1.5">Direct:</span>
+        {direct[1].trim()}
+      </span>
+    );
+  }
+  return <span className="min-w-0 break-words">{text}</span>;
+}
+
 export function UnderstandingReportPanel({
   sourceText,
   summaryParagraphs,
@@ -121,9 +152,9 @@ export function UnderstandingReportPanel({
   return (
     <div id="understanding-report" className="briefly-fade-up flex flex-col gap-6">
       {/* Report Toolbar */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 flex flex-col gap-4">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 flex flex-col gap-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 min-w-0">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
               <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900">
@@ -141,7 +172,7 @@ export function UnderstandingReportPanel({
             <button
               type="button"
               onClick={handleCopyMarkdown}
-              className={`briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer ${
                 copiedMarkdown
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900'
@@ -158,7 +189,7 @@ export function UnderstandingReportPanel({
             <button
               type="button"
               onClick={handleDownloadMarkdown}
-              className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+              className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-violet-700" aria-hidden="true" />
               <span>Export .md</span>
@@ -167,7 +198,7 @@ export function UnderstandingReportPanel({
             <button
               type="button"
               onClick={handleDownloadJson}
-              className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+              className="briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
               <span>Export .json</span>
@@ -250,10 +281,10 @@ export function UnderstandingReportPanel({
                 key={idx}
                 className="flex flex-col gap-1.5 pb-4 border-b border-slate-100 last:border-b-0 last:pb-0"
               >
-                <p className="text-sm font-medium text-slate-900 leading-relaxed">
+                <p className="text-sm font-medium text-slate-900 leading-relaxed break-words">
                   {fact.statement}
                 </p>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed rounded-lg bg-slate-50/80 border border-slate-200/80 px-3.5 py-2.5">
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed rounded-lg bg-slate-50/80 border border-slate-200/80 px-3.5 py-2.5 break-words">
                   &ldquo;{fact.exactQuote}&rdquo;
                 </p>
               </li>
@@ -373,7 +404,7 @@ export function UnderstandingReportPanel({
                     <span className="text-emerald-700 font-semibold" aria-hidden="true">
                       •
                     </span>
-                    <span>{rec}</span>
+                    {renderGroundedItemText(rec)}
                   </li>
                 ))}
               </ul>
@@ -396,7 +427,7 @@ export function UnderstandingReportPanel({
                     <span className="text-violet-700 font-semibold" aria-hidden="true">
                       •
                     </span>
-                    <span>{task}</span>
+                    {renderGroundedItemText(task)}
                   </li>
                 ))}
               </ul>
@@ -447,7 +478,7 @@ export function UnderstandingReportPanel({
         <button
           type="button"
           onClick={onGoToStudyMode}
-          className="group briefly-btn-press inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg bg-violet-700 text-white text-xs sm:text-sm font-semibold hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+          className="group briefly-btn-press w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] sm:min-h-[40px] rounded-lg bg-violet-700 text-white text-xs sm:text-sm font-semibold hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <GraduationCap className="w-4 h-4" aria-hidden="true" />
           <span>Open Smart Study Mode</span>

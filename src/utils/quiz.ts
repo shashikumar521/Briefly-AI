@@ -28,8 +28,15 @@ export function isValidQuizItem(item: QuizItem | null | undefined): item is Quiz
   if (!Array.isArray(item.options) || item.options.length !== QUIZ_OPTION_COUNT) return false;
   const normalizedOptions = new Set<string>();
   for (const option of item.options) {
-    if (typeof option !== 'string' || !option.trim()) return false;
-    normalizedOptions.add(option.trim().toLowerCase());
+    if (typeof option !== 'string') return false;
+    const cleaned = option
+      .trim()
+      .replace(/^[A-Da-d][\.\):]\s+/, '')
+      .replace(/[.,;:!?]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned || /^[\W_]+$/.test(cleaned)) return false;
+    normalizedOptions.add(cleaned.toLowerCase());
   }
   if (normalizedOptions.size !== QUIZ_OPTION_COUNT) return false;
   if (

@@ -237,9 +237,9 @@ export function SummarizationWorkspace({
           className="briefly-fade-up grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6 items-stretch"
         >
           {/* PANEL 1: SOURCE TEXT */}
-          <div className="rounded-xl bg-white border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col gap-4">
+          <div className="min-w-0 rounded-xl bg-white border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
                 <FileText className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
                 <label
                   htmlFor="source-textarea"
@@ -259,7 +259,7 @@ export function SummarizationWorkspace({
                   type="button"
                   onClick={handleSampleClick}
                   disabled={isBusy}
-                  className="briefly-btn-press inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] sm:min-h-[32px] rounded-lg text-xs font-semibold text-violet-700 bg-violet-50/80 hover:bg-violet-100/80 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="briefly-btn-press inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg text-xs font-semibold text-violet-700 bg-violet-50/80 hover:bg-violet-100/80 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Try Sample Article</span>
@@ -269,7 +269,7 @@ export function SummarizationWorkspace({
                   type="button"
                   onClick={onClearText}
                   disabled={!sourceText && outputState === 'empty' && !validationError}
-                  className="briefly-btn-press inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] sm:min-h-[32px] rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="briefly-btn-press inline-flex items-center gap-1 px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Clear Text</span>
@@ -296,7 +296,7 @@ export function SummarizationWorkspace({
                   validationError ? 'char-word-counter input-validation-error' : 'char-word-counter'
                 }
                 aria-invalid={validationError || isOverLimit ? 'true' : undefined}
-                className={`briefly-scrollbar w-full h-[185px] sm:h-[210px] lg:h-[230px] rounded-lg border p-3.5 text-sm sm:text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:shadow-sm resize-y overflow-y-auto transition-[border-color,background-color,box-shadow] duration-200 ${
+                className={`briefly-scrollbar w-full h-[185px] sm:h-[210px] lg:h-[230px] rounded-lg border p-3.5 text-base sm:text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:shadow-sm resize-y overflow-y-auto transition-[border-color,background-color,box-shadow] duration-200 ${
                   validationError || isOverLimit
                     ? 'border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-200'
                     : sampleHighlighted
@@ -342,7 +342,7 @@ export function SummarizationWorkspace({
             <div className="pt-3.5 border-t border-slate-100 flex flex-col gap-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Summary Length */}
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1.5 min-w-0">
                   <span className="text-xs font-semibold text-slate-600">Summary Length</span>
                   <div
                     className="grid grid-cols-3 p-0.5 rounded-lg bg-slate-100 border border-slate-200"
@@ -358,7 +358,7 @@ export function SummarizationWorkspace({
                           role="radio"
                           aria-checked={active}
                           onClick={() => onLengthChange(opt.id)}
-                          className={`briefly-btn-press px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[32px] rounded-md text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                          className={`briefly-btn-press min-w-0 px-1.5 sm:px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[32px] rounded-md text-[11px] min-[360px]:text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
                             active
                               ? 'bg-white text-violet-700 shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
@@ -372,7 +372,7 @@ export function SummarizationWorkspace({
                 </div>
 
                 {/* Audience Perspective */}
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1.5 min-w-0">
                   <span className="text-xs font-semibold text-slate-600">Audience</span>
                   <div
                     className="grid grid-cols-3 p-0.5 rounded-lg bg-slate-100 border border-slate-200"
@@ -388,7 +388,7 @@ export function SummarizationWorkspace({
                           role="radio"
                           aria-checked={active}
                           onClick={() => onPerspectiveChange(opt.id)}
-                          className={`briefly-btn-press px-2 py-2 sm:py-1.5 min-h-[38px] sm:min-h-[32px] rounded-md text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                          className={`briefly-btn-press min-w-0 px-1 sm:px-2 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[32px] rounded-md text-[11px] min-[375px]:text-xs font-semibold transition-all duration-150 whitespace-nowrap truncate cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
                             active
                               ? 'bg-white text-violet-700 shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
@@ -429,9 +429,9 @@ export function SummarizationWorkspace({
           </div>
 
           {/* PANEL 2: AI SUMMARY */}
-          <div className="rounded-xl bg-white border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col gap-4">
+          <div className="min-w-0 rounded-xl bg-white border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
                 <h2 className="font-display text-base font-bold text-slate-900">AI Summary</h2>
                 <span className="text-slate-300" aria-hidden="true">
                   ·
@@ -454,7 +454,7 @@ export function SummarizationWorkspace({
                 type="button"
                 onClick={() => void handleCopySummary()}
                 disabled={outputState !== 'success' || summaryParagraphs.length === 0}
-                className={`briefly-btn-press inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[38px] sm:min-h-[32px] rounded-lg border text-xs font-semibold disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`briefly-btn-press inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-[32px] rounded-lg border text-xs font-semibold disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer ${
                   copied
                     ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900'
@@ -556,7 +556,7 @@ export function SummarizationWorkspace({
                     >
                       <div className="w-1/3 h-full rounded-full animate-progress-sweep" />
                     </div>
-                    <div className="text-[15px] text-slate-800 leading-[1.7] whitespace-pre-line max-w-prose">
+                    <div className="text-[15px] text-slate-800 leading-[1.7] whitespace-pre-line max-w-prose break-words">
                       <span>{streamingText}</span>
                       <span
                         className="inline-block w-1.5 h-4 ml-1 bg-violet-700 align-middle animate-caret"
@@ -568,7 +568,7 @@ export function SummarizationWorkspace({
 
                 {/* 4. SUCCESS STATE */}
                 {outputState === 'success' && (
-                  <div className="flex-1 flex flex-col gap-3.5 text-[15px] text-slate-800 leading-[1.7] max-w-prose">
+                  <div className="flex-1 flex flex-col gap-3.5 text-[15px] text-slate-800 leading-[1.7] max-w-prose break-words">
                     {summaryParagraphs.map((paragraph, idx) => {
                       const isBullet = paragraph.startsWith('• ');
                       const staggerStyle = { '--stagger-index': Math.min(idx, 4) } as CSSProperties;
@@ -579,15 +579,15 @@ export function SummarizationWorkspace({
                           className="briefly-fade-up flex items-start gap-2.5 pl-1"
                         >
                           <span
-                            className="text-violet-700 font-semibold select-none"
+                            className="text-violet-700 font-semibold select-none shrink-0"
                             aria-hidden="true"
                           >
                             •
                           </span>
-                          <p>{paragraph.slice(2)}</p>
+                          <p className="min-w-0 break-words">{paragraph.slice(2)}</p>
                         </div>
                       ) : (
-                        <p key={idx} style={staggerStyle} className="briefly-fade-up">
+                        <p key={idx} style={staggerStyle} className="briefly-fade-up break-words">
                           {paragraph}
                         </p>
                       );
@@ -686,11 +686,11 @@ export function SummarizationWorkspace({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={onOpenStudyMode}
-                    className="briefly-btn-press inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="briefly-btn-press w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <GraduationCap className="w-3.5 h-3.5 text-violet-700" aria-hidden="true" />
                     <span>Smart Study Mode</span>
@@ -699,7 +699,7 @@ export function SummarizationWorkspace({
                   <button
                     type="button"
                     onClick={onViewAnalysisResults}
-                    className="group briefly-btn-press inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg bg-violet-700 text-white text-xs font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="group briefly-btn-press w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg bg-violet-700 text-white text-xs font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>View Analysis Results</span>
                     <ArrowRight

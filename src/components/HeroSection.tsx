@@ -38,7 +38,7 @@ export function HeroSection({ onStartSummarizing, onExploreFeatures }: HeroSecti
       {/* Subtle Ambient Gradient & Decorative Float Layer */}
       <div
         aria-hidden="true"
-        className="briefly-hero-ambient pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[720px] h-[220px] rounded-full bg-radial from-violet-200/35 via-sky-100/20 to-transparent blur-2xl"
+        className="briefly-hero-ambient pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(720px,140vw)] h-[220px] rounded-full bg-radial from-violet-200/35 via-sky-100/20 to-transparent blur-2xl"
       />
       <div
         aria-hidden="true"
@@ -49,10 +49,10 @@ export function HeroSection({ onStartSummarizing, onExploreFeatures }: HeroSecti
         <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-2.5">
           <div
             style={stagger(0)}
-            className="briefly-fade-up inline-flex items-center justify-center gap-2.5"
+            className="briefly-fade-up inline-flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-2.5"
           >
             <BrieflyLogoMark size="sm" animated />
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-slate-900 leading-[1.15] text-balance">
+            <h1 className="font-display text-2xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-slate-900 leading-[1.15] text-balance">
               Understand More. Read Less.
             </h1>
           </div>
@@ -65,12 +65,12 @@ export function HeroSection({ onStartSummarizing, onExploreFeatures }: HeroSecti
             actionable knowledge with AI.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 w-full sm:w-auto pt-0.5">
             <button
               type="button"
               style={stagger(2)}
               onClick={onStartSummarizing}
-              className="briefly-fade-up group briefly-btn-press inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] rounded-lg bg-violet-700 text-white text-sm font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+              className="briefly-fade-up group briefly-btn-press w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] sm:min-h-[42px] rounded-lg bg-violet-700 text-white text-sm font-semibold shadow-xs hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Start Summarizing</span>
               <ArrowRight
@@ -83,7 +83,7 @@ export function HeroSection({ onStartSummarizing, onExploreFeatures }: HeroSecti
               href="/#home-features"
               style={stagger(3)}
               onClick={handleExploreFeatures}
-              className="briefly-fade-up briefly-btn-press inline-flex items-center justify-center px-5 py-2.5 min-h-[42px] rounded-lg border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+              className="briefly-fade-up briefly-btn-press w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 min-h-[44px] sm:min-h-[42px] rounded-lg border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
             >
               Explore Features
             </a>

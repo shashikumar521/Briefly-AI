@@ -41,7 +41,7 @@ export function Footer({ variant, activePage, onNavigate }: FooterProps) {
           <a
             href={getPathForPage('home')}
             onClick={(e) => handleLinkClick(e, 'home')}
-            className="group inline-flex items-center gap-2 text-white hover:text-violet-300 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131B2E] rounded whitespace-nowrap shrink-0"
+            className="group inline-flex items-center gap-2 py-1 sm:py-0 text-white hover:text-violet-300 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131B2E] rounded whitespace-nowrap shrink-0"
           >
             <BrieflyLogoMark size="xs" surface="dark" />
             <span className="font-display font-semibold tracking-tight">Briefly AI</span>
@@ -90,7 +90,7 @@ export function Footer({ variant, activePage, onNavigate }: FooterProps) {
             <h3 className="font-display text-xs font-semibold tracking-wider text-slate-400">
               Navigation
             </h3>
-            <ul className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-sm">
+            <ul className="flex flex-wrap items-center gap-x-5 sm:gap-x-6 gap-y-1 sm:gap-y-2.5 text-sm">
               {FOOTER_NAV_ITEMS.map((item) => {
                 const isActive = activePage === item.id;
                 return (
@@ -99,7 +99,7 @@ export function Footer({ variant, activePage, onNavigate }: FooterProps) {
                       href={getPathForPage(item.id)}
                       onClick={(e) => handleLinkClick(e, item.id)}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`inline-block whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131B2E] rounded ${
+                      className={`inline-flex items-center py-2 sm:py-0.5 whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131B2E] rounded ${
                         isActive
                           ? 'text-violet-300 font-semibold'
                           : 'text-slate-300 hover:text-violet-300 font-medium'

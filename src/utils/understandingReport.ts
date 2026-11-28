@@ -84,7 +84,9 @@ export function buildUnderstandingReport(input: UnderstandingReportInput): Under
   }
   for (const insight of analysis.insights) {
     const verified = Boolean(insight.exactQuote && insight.hasEvidence !== false);
-    if (verified) {
+    const isInferredRecommendation =
+      insight.category.trim().toLowerCase() === 'inferred recommendation';
+    if (verified && !isInferredRecommendation) {
       addSupportedFact(insight.summary, insight.exactQuote, true);
     }
   }
@@ -105,7 +107,7 @@ export function buildUnderstandingReport(input: UnderstandingReportInput): Under
   for (const item of analysis.grounding?.interpretations ?? []) {
     addInterpretation(item);
   }
-  // Any claimed facts or insights without a verbatim source match are transparently surfaced as interpretive
+  // Any claimed facts or insights without a verbatim source match (or inferred recommendations) are surfaced as interpretive
   for (const fact of analysis.grounding?.supportedFacts ?? []) {
     if (!fact.hasEvidence || !fact.exactQuote.trim()) {
       addInterpretation(fact.statement);
@@ -113,7 +115,9 @@ export function buildUnderstandingReport(input: UnderstandingReportInput): Under
   }
   for (const insight of analysis.insights) {
     const verified = Boolean(insight.exactQuote && insight.hasEvidence !== false);
-    if (!verified) {
+    const isInferredRecommendation =
+      insight.category.trim().toLowerCase() === 'inferred recommendation';
+    if (!verified || isInferredRecommendation) {
       addInterpretation(insight.summary);
     }
   }

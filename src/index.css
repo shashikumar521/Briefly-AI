@@ -387,8 +387,9 @@
 
 .briefly-flashcard-inner {
   position: relative;
+  display: grid;
   width: 100%;
-  min-height: 136px;
+  min-height: 152px;
   transform-style: preserve-3d;
   transition: transform var(--duration-flip) var(--ease-briefly);
 }
@@ -398,6 +399,7 @@
 }
 
 .briefly-flashcard-face {
+  grid-area: 1 / 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }

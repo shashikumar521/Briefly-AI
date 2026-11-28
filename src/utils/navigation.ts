@@ -1,14 +1,16 @@
 import type { AppPage } from '../types/workspace';
 
 export const PAGE_PATHS: Record<AppPage, string> = {
-  summarizer: '/',
+  home: '/',
+  summarizer: '/summarizer',
   analysis: '/analysis',
   study: '/study',
   history: '/history',
 };
 
 const PATH_TO_PAGE: Record<string, AppPage> = {
-  '/': 'summarizer',
+  '/': 'home',
+  '/home': 'home',
   '/summarizer': 'summarizer',
   '/analysis': 'analysis',
   '/study': 'study',
@@ -17,7 +19,7 @@ const PATH_TO_PAGE: Record<string, AppPage> = {
 
 export function getPageFromPath(pathname: string): AppPage {
   const normalized = pathname.trim().toLowerCase().replace(/\/+$/, '') || '/';
-  return PATH_TO_PAGE[normalized] ?? 'summarizer';
+  return PATH_TO_PAGE[normalized] ?? 'home';
 }
 
 export function getPathForPage(page: AppPage): string {

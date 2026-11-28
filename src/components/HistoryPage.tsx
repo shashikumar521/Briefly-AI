@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { AppPage, HistoryEntry } from '../types/workspace';
 import { isValidQuizItem } from '../utils/quiz';
+import { BrieflyLogoMark } from './BrieflyLogo';
 
 interface HistoryPageProps {
   entries: HistoryEntry[];
@@ -150,7 +151,7 @@ export function HistoryPage({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter by title, topic, or summary text..."
                   aria-label="Filter saved documents"
-                  className="w-full pl-9 pr-8 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-600/15"
+                  className="w-full pl-9 pr-8 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-violet-600 focus:outline-none focus:ring-2 focus:ring-violet-600/15 transition-[border-color,background-color,box-shadow] duration-200"
                 />
                 {searchQuery && (
                   <button
@@ -177,9 +178,7 @@ export function HistoryPage({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         {entries.length === 0 ? (
           <section className="briefly-fade-up rounded-xl border border-slate-200 bg-white p-8 sm:p-12 flex flex-col items-center text-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center">
-              <History className="w-6 h-6" aria-hidden="true" />
-            </div>
+            <BrieflyLogoMark size="lg" animated />
 
             <div className="flex flex-col gap-1.5 max-w-lg">
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
@@ -240,7 +239,7 @@ export function HistoryPage({
                 <article
                   key={entry.id}
                   style={{ '--stagger-index': Math.min(idx, 6) } as CSSProperties}
-                  className={`briefly-fade-up rounded-xl border bg-white p-5 sm:p-6 flex flex-col gap-3.5 transition-colors duration-150 ${
+                  className={`briefly-fade-up briefly-card-hover rounded-xl border bg-white p-5 sm:p-6 flex flex-col gap-3.5 ${
                     isActive
                       ? 'border-violet-400 ring-1 ring-violet-600/15'
                       : 'border-slate-200 hover:border-slate-300'

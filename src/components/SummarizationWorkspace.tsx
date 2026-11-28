@@ -23,6 +23,10 @@ import {
 } from '../types/workspace';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { useAnimatedNumber } from '../utils/motion';
+import { BrieflyLogoMark } from './BrieflyLogo';
+import { DeveloperStatePreview } from './DeveloperStatePreview';
+
+const SHOW_DEV_PREVIEW = import.meta.env.DEV || import.meta.env.MODE === 'development';
 
 interface SummarizationWorkspaceProps {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -35,7 +39,7 @@ interface SummarizationWorkspaceProps {
   perspective: Perspective;
   onPerspectiveChange: (perspective: Perspective) => void;
   outputState: OutputState;
-  activePreviewState: PreviewState;
+  activePreviewState?: PreviewState;
   validationError: boolean;
   validationMessage?: string;
   streamingText: string;
@@ -55,7 +59,7 @@ interface SummarizationWorkspaceProps {
   onSummarize: () => void;
   onViewAnalysisResults: () => void;
   onOpenStudyMode: () => void;
-  onSelectPreviewState: (state: PreviewState) => void;
+  onSelectPreviewState?: (state: PreviewState) => void;
   onCopiedSummary?: () => void;
   onCopyError?: () => void;
 }
@@ -87,7 +91,7 @@ export function SummarizationWorkspace({
   perspective,
   onPerspectiveChange,
   outputState,
-  activePreviewState,
+  activePreviewState = 'empty',
   validationError,
   validationMessage = 'Please paste or enter some text before summarizing.',
   streamingText,
@@ -216,50 +220,15 @@ export function SummarizationWorkspace({
     <section
       id="workspace"
       aria-label="Summarization Workspace"
-      className="pb-10 sm:pb-12 scroll-mt-20"
+      className="pb-12 sm:pb-16 lg:pb-20 scroll-mt-20"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-3">
-        {/* Development-Only State Preview Switcher (Completely stripped from production builds) */}
-        {import.meta.env.DEV && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50/90 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-600">
-              Developer State Preview
-            </span>
-            <div
-              className="flex flex-wrap items-center gap-1"
-              role="group"
-              aria-label="Preview workspace states"
-            >
-              {(
-                [
-                  { id: 'empty', label: 'Empty' },
-                  { id: 'validation', label: 'Validation' },
-                  { id: 'loading', label: 'Loading' },
-                  { id: 'streaming', label: 'Streaming' },
-                  { id: 'success', label: 'Success' },
-                  { id: 'error', label: 'API Error' },
-                  { id: 'ratelimit', label: 'Rate Limit' },
-                ] as const
-              ).map((item) => {
-                const isActive = activePreviewState === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelectPreviewState(item.id)}
-                    aria-pressed={isActive}
-                    className={`briefly-btn-press px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {/* Development-Only State Preview Switcher (Never rendered in production builds) */}
+        {SHOW_DEV_PREVIEW && onSelectPreviewState && (
+          <DeveloperStatePreview
+            activePreviewState={activePreviewState}
+            onSelectPreviewState={onSelectPreviewState}
+          />
         )}
 
         {/* Two Distinct Workspace Panels */}
@@ -327,7 +296,7 @@ export function SummarizationWorkspace({
                   validationError ? 'char-word-counter input-validation-error' : 'char-word-counter'
                 }
                 aria-invalid={validationError || isOverLimit ? 'true' : undefined}
-                className={`briefly-scrollbar w-full h-[185px] sm:h-[210px] lg:h-[230px] rounded-lg border p-3.5 text-sm sm:text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 resize-y overflow-y-auto transition-[border-color,background-color,box-shadow] duration-200 ${
+                className={`briefly-scrollbar w-full h-[185px] sm:h-[210px] lg:h-[230px] rounded-lg border p-3.5 text-sm sm:text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:shadow-sm resize-y overflow-y-auto transition-[border-color,background-color,box-shadow] duration-200 ${
                   validationError || isOverLimit
                     ? 'border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-200'
                     : sampleHighlighted
@@ -474,7 +443,7 @@ export function SummarizationWorkspace({
                   {statusIndicator.icon}
                   <span>{statusIndicator.label}</span>
                 </span>
-                {outputState === 'success' && isDemoPreviewOutput && (
+                {SHOW_DEV_PREVIEW && outputState === 'success' && isDemoPreviewOutput && (
                   <span className="briefly-fade-in text-xs font-medium text-violet-700 whitespace-nowrap">
                     · Demo preview
                   </span>
@@ -527,19 +496,13 @@ export function SummarizationWorkspace({
                 {/* 1. EMPTY / VALIDATION STATE */}
                 {outputState === 'empty' && (
                   <div className="flex-1 flex flex-col items-center justify-center text-center py-6 gap-3">
-                    <div
-                      className={`w-10 h-10 rounded-lg border flex items-center justify-center transition-colors duration-200 ${
-                        validationError
-                          ? 'bg-red-50 border-red-200 text-red-600'
-                          : 'bg-violet-50 border-violet-200/80 text-violet-700'
-                      }`}
-                    >
-                      {validationError ? (
+                    {validationError ? (
+                      <div className="briefly-pop-in w-10 h-10 rounded-lg border bg-red-50 border-red-200 text-red-600 flex items-center justify-center">
                         <AlertCircle className="w-5 h-5" aria-hidden="true" />
-                      ) : (
-                        <Sparkles className="w-5 h-5" aria-hidden="true" />
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <BrieflyLogoMark size="md" animated />
+                    )}
                     <div className="flex flex-col gap-1 max-w-sm">
                       <p className="text-sm font-semibold text-slate-900">
                         {validationError
@@ -558,21 +521,23 @@ export function SummarizationWorkspace({
                 {/* 2. LOADING STATE */}
                 {outputState === 'loading' && (
                   <div className="flex-1 flex flex-col justify-center gap-4 py-4">
-                    <div className="flex items-center gap-2.5 text-slate-900">
-                      <Loader2
-                        className="w-4 h-4 text-violet-700 shrink-0 animate-spin motion-reduce:animate-none"
-                        aria-hidden="true"
-                      />
-                      <span className="text-sm font-semibold">
-                        Connecting and analyzing source text...
-                      </span>
+                    <div className="flex items-center gap-3 text-slate-900">
+                      <BrieflyLogoMark size="md" processing />
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-sm font-semibold">
+                          Connecting and analyzing source text...
+                        </span>
+                        <span className="text-xs text-slate-500">
+                          Preparing your {lengthLabel.toLowerCase()} {perspectiveLabel.toLowerCase()} summary
+                        </span>
+                      </div>
                     </div>
                     <div
                       className="w-full h-1.5 rounded-full bg-violet-100 overflow-hidden"
                       role="progressbar"
                       aria-label="Generating summary"
                     >
-                      <div className="w-2/5 h-full rounded-full bg-violet-700 animate-progress-sweep" />
+                      <div className="w-2/5 h-full rounded-full animate-progress-sweep" />
                     </div>
                     <div className="flex flex-col gap-2.5 pt-1" aria-hidden="true">
                       <div className="h-3 w-11/12 rounded bg-slate-200/70" />
@@ -589,7 +554,7 @@ export function SummarizationWorkspace({
                       className="w-full h-1 rounded-full bg-violet-100 overflow-hidden"
                       aria-hidden="true"
                     >
-                      <div className="w-1/3 h-full rounded-full bg-violet-600 animate-progress-sweep" />
+                      <div className="w-1/3 h-full rounded-full animate-progress-sweep" />
                     </div>
                     <div className="text-[15px] text-slate-800 leading-[1.7] whitespace-pre-line max-w-prose">
                       <span>{streamingText}</span>
@@ -606,8 +571,13 @@ export function SummarizationWorkspace({
                   <div className="flex-1 flex flex-col gap-3.5 text-[15px] text-slate-800 leading-[1.7] max-w-prose">
                     {summaryParagraphs.map((paragraph, idx) => {
                       const isBullet = paragraph.startsWith('• ');
+                      const staggerStyle = { '--stagger-index': Math.min(idx, 4) } as CSSProperties;
                       return isBullet ? (
-                        <div key={idx} className="flex items-start gap-2.5 pl-1">
+                        <div
+                          key={idx}
+                          style={staggerStyle}
+                          className="briefly-fade-up flex items-start gap-2.5 pl-1"
+                        >
                           <span
                             className="text-violet-700 font-semibold select-none"
                             aria-hidden="true"
@@ -617,7 +587,9 @@ export function SummarizationWorkspace({
                           <p>{paragraph.slice(2)}</p>
                         </div>
                       ) : (
-                        <p key={idx}>{paragraph}</p>
+                        <p key={idx} style={staggerStyle} className="briefly-fade-up">
+                          {paragraph}
+                        </p>
                       );
                     })}
                   </div>
@@ -625,7 +597,7 @@ export function SummarizationWorkspace({
 
                 {/* 5. API ERROR STATE */}
                 {outputState === 'error' && (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center py-6 gap-3.5">
+                  <div className="briefly-pop-in flex-1 flex flex-col items-center justify-center text-center py-6 gap-3.5">
                     <div className="w-10 h-10 rounded-full bg-red-50 border border-red-200 text-red-600 flex items-center justify-center">
                       <AlertCircle className="w-5 h-5" aria-hidden="true" />
                     </div>
@@ -651,7 +623,7 @@ export function SummarizationWorkspace({
 
                 {/* 6. RATE LIMIT STATE */}
                 {outputState === 'ratelimit' && (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center py-6 gap-3.5">
+                  <div className="briefly-pop-in flex-1 flex flex-col items-center justify-center text-center py-6 gap-3.5">
                     <div className="w-10 h-10 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center">
                       <Clock className="w-5 h-5" aria-hidden="true" />
                     </div>

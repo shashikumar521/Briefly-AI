@@ -1,11 +1,13 @@
 export const MAX_INPUT_LENGTH = 50_000;
+export const VALID_QUIZ_COUNTS = [10, 15, 20] as const;
+export type QuizQuestionCount = (typeof VALID_QUIZ_COUNTS)[number];
 
 export type SummaryLength = 'short' | 'medium' | 'detailed';
 export type Perspective = 'student' | 'researcher' | 'professional';
 export type OutputState = 'empty' | 'loading' | 'streaming' | 'success' | 'error' | 'ratelimit';
 export type PreviewState = OutputState | 'validation';
 export type AnalysisTab = 'insights' | 'actions' | 'study';
-export type AppPage = 'summarizer' | 'analysis' | 'study' | 'history';
+export type AppPage = 'home' | 'summarizer' | 'analysis' | 'study' | 'history';
 
 export interface InsightItem {
   id: number;
@@ -45,10 +47,31 @@ export interface QuizItem {
   explanation: string;
 }
 
+export interface QuizMetadata {
+  requestedCount: QuizQuestionCount;
+  generatedCount: number;
+  isComplete: boolean;
+  insufficientSource: boolean;
+  notice: string | null;
+}
+
 export interface StudyData {
   notes: StudyNotesData;
   flashcards: FlashcardItem[];
   quiz: QuizItem[];
+  quizMeta?: QuizMetadata;
+}
+
+export interface GroundedFactItem {
+  statement: string;
+  exactQuote: string;
+  hasEvidence: boolean;
+}
+
+export interface DocumentGrounding {
+  supportedFacts: GroundedFactItem[];
+  interpretations: string[];
+  informationGaps: string[];
 }
 
 export interface DocumentAnalysis {
@@ -57,6 +80,7 @@ export interface DocumentAnalysis {
   insights: InsightItem[];
   actions: ActionableData;
   study: StudyData;
+  grounding?: DocumentGrounding;
 }
 
 export interface HistoryEntry {

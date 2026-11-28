@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { AnalysisResultsPage } from './components/AnalysisResultsPage';
-import { FeaturesAndHowItWorks } from './components/FeaturesAndHowItWorks';
-import { Footer } from './components/Footer';
+import { Footer, getFooterVariant } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { HistoryPage } from './components/HistoryPage';
+import { HomePage } from './components/HomePage';
 import { Navbar } from './components/Navbar';
 import { SmartStudyModePage } from './components/SmartStudyModePage';
 import { SummarizationWorkspace } from './components/SummarizationWorkspace';
@@ -23,8 +23,10 @@ import {
   type OutputState,
   type Perspective,
   type PreviewState,
+  type QuizQuestionCount,
   type SummaryLength,
 } from './types/workspace';
+import { DEFAULT_QUIZ_COUNT } from './utils/quiz';
 import {
   attachAnalysisToHistory,
   clearAllHistory,
@@ -36,6 +38,8 @@ import {
 } from './utils/history';
 import { usePrefersReducedMotion, useScrolledPast, useScrollProgress } from './utils/motion';
 import { getPageFromPath, pushPageUrl } from './utils/navigation';
+
+const IS_DEV_PREVIEW = import.meta.env.DEV || import.meta.env.MODE === 'development';
 
 function countWords(text: string): number {
   const trimmed = text.trim();
@@ -55,7 +59,7 @@ function splitParagraphs(text: string): string[] {
 
 export default function App() {
   const [activePage, setActivePage] = useState<AppPage>(() =>
-    typeof window !== 'undefined' ? getPageFromPath(window.location.pathname) : 'summarizer'
+    typeof window !== 'undefined' ? getPageFromPath(window.location.pathname) : 'home'
   );
 
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
@@ -85,6 +89,9 @@ export default function App() {
   const [analysis, setAnalysis] = useState<DocumentAnalysis | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [quizCount, setQuizCount] = useState<QuizQuestionCount>(DEFAULT_QUIZ_COUNT);
+  const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
+  const [quizError, setQuizError] = useState<string | null>(null);
   const [isDemoPreviewOutput, setIsDemoPreviewOutput] = useState(false);
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -94,6 +101,9 @@ export default function App() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const streamAbortRef = useRef<AbortController | null>(null);
   const analyzeAbortRef = useRef<AbortController | null>(null);
+  const quizAbortRef = useRef<AbortController | null>(null);
+  const inFlightAnalyzeKeyRef = useRef<string | null>(null);
+  const inFlightQuizKeyRef = useRef<string | null>(null);
   const lastAnalyzedTextRef = useRef<string>('');
   const lastAnalyzedPerspectiveRef = useRef<Perspective | null>(null);
 
@@ -177,7 +187,14 @@ export default function App() {
       analyzeAbortRef.current.abort();
       analyzeAbortRef.current = null;
     }
+    if (quizAbortRef.current) {
+      quizAbortRef.current.abort();
+      quizAbortRef.current = null;
+    }
+    inFlightAnalyzeKeyRef.current = null;
+    inFlightQuizKeyRef.current = null;
     setIsAnalyzing(false);
+    setIsGeneratingQuiz(false);
   }, []);
 
   useEffect(() => {
@@ -230,6 +247,20 @@ export default function App() {
     );
   }, [activePage, prefersReducedMotion]);
 
+  const handleExploreFeatures = useCallback(() => {
+    setActivePage('home');
+    pushPageUrl('home');
+    window.setTimeout(() => {
+      const target = document.getElementById('home-features');
+      if (target) {
+        target.scrollIntoView({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
+    }, 60);
+  }, [prefersReducedMotion]);
+
   const handleBackToTop = useCallback(() => {
     window.scrollTo({
       top: 0,
@@ -251,18 +282,32 @@ export default function App() {
       text: string,
       persp: Perspective,
       documentId: string | null = activeDocumentIdRef.current,
-      targetLength: SummaryLength = summaryLength
+      targetLength: SummaryLength = summaryLength,
+      targetQuizCount: QuizQuestionCount = quizCount
     ) => {
       const trimmed = text.trim();
       if (!trimmed) return;
 
+      const requestKey = `${persp}:${targetQuizCount}:${trimmed}`;
+      if (analyzeAbortRef.current && inFlightAnalyzeKeyRef.current === requestKey) {
+        return;
+      }
+
       if (analyzeAbortRef.current) {
         analyzeAbortRef.current.abort();
       }
+      if (quizAbortRef.current) {
+        quizAbortRef.current.abort();
+        quizAbortRef.current = null;
+        inFlightQuizKeyRef.current = null;
+      }
       const controller = new AbortController();
       analyzeAbortRef.current = controller;
+      inFlightAnalyzeKeyRef.current = requestKey;
       setIsAnalyzing(true);
+      setIsGeneratingQuiz(false);
       setAnalysisError(null);
+      setQuizError(null);
       setAnalysis(null);
       setIsDemoPreviewOutput(false);
 
@@ -270,7 +315,11 @@ export default function App() {
         const response = await fetch('/api/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: trimmed, perspective: persp }),
+          body: JSON.stringify({
+            text: trimmed,
+            perspective: persp,
+            quizCount: targetQuizCount,
+          }),
           signal: controller.signal,
         });
 
@@ -314,6 +363,19 @@ export default function App() {
                 : [],
             },
             study: data.study,
+            grounding: data.grounding
+              ? {
+                  supportedFacts: Array.isArray(data.grounding.supportedFacts)
+                    ? data.grounding.supportedFacts
+                    : [],
+                  interpretations: Array.isArray(data.grounding.interpretations)
+                    ? data.grounding.interpretations
+                    : [],
+                  informationGaps: Array.isArray(data.grounding.informationGaps)
+                    ? data.grounding.informationGaps
+                    : [],
+                }
+              : undefined,
           };
 
           lastAnalyzedTextRef.current = trimmed;
@@ -348,10 +410,125 @@ export default function App() {
         if (analyzeAbortRef.current === controller) {
           setIsAnalyzing(false);
           analyzeAbortRef.current = null;
+          inFlightAnalyzeKeyRef.current = null;
         }
       }
     },
-    [addToast, setActiveDocId, summaryLength, updateHistory]
+    [addToast, quizCount, setActiveDocId, summaryLength, updateHistory]
+  );
+
+  const runQuizGeneration = useCallback(
+    async (targetCount: QuizQuestionCount) => {
+      setQuizCount(targetCount);
+      const trimmed = sourceText.trim();
+      if (!trimmed) return;
+
+      const quizRequestKey = `${perspective}:${targetCount}:${trimmed}`;
+      if (quizAbortRef.current && inFlightQuizKeyRef.current === quizRequestKey) {
+        return;
+      }
+
+      if (quizAbortRef.current) {
+        quizAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      quizAbortRef.current = controller;
+      inFlightQuizKeyRef.current = quizRequestKey;
+      setIsGeneratingQuiz(true);
+      setQuizError(null);
+
+      try {
+        const response = await fetch('/api/quiz', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: trimmed,
+            perspective,
+            count: targetCount,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          const errPayload = await response.json().catch(() => null);
+          setQuizError(
+            errPayload?.message ||
+              `Unable to generate a ${targetCount}-question quiz right now. Please try again.`
+          );
+          return;
+        }
+
+        const data = await response.json();
+        if (!data || !Array.isArray(data.quiz)) {
+          setQuizError('Received an incomplete quiz payload from the server.');
+          return;
+        }
+
+        const nextAnalysis: DocumentAnalysis | null =
+          analysis && analysis.sourceText === trimmed
+            ? {
+                ...analysis,
+                study: {
+                  ...analysis.study,
+                  quiz: data.quiz,
+                  quizMeta: data.quizMeta,
+                },
+              }
+            : null;
+
+        setAnalysis((prev) => {
+          if (!prev || prev.sourceText !== trimmed) return prev;
+          return {
+            ...prev,
+            study: {
+              ...prev.study,
+              quiz: data.quiz,
+              quizMeta: data.quizMeta,
+            },
+          };
+        });
+
+        if (nextAnalysis) {
+          const words = countWords(trimmed);
+          updateHistory((prev) => {
+            const result = attachAnalysisToHistory(
+              prev,
+              activeDocumentIdRef.current,
+              nextAnalysis,
+              perspective,
+              {
+                summaryLength,
+                wordsCount: words,
+                charsCount: trimmed.length,
+                readingMinutes: estimateReadingMinutes(words),
+              }
+            );
+            return result.entries;
+          });
+        }
+
+        const countGenerated = data.quiz.length;
+        if (countGenerated >= targetCount) {
+          addToast(`${countGenerated}-question quiz ready`, 'success');
+        } else if (countGenerated > 0) {
+          addToast(
+            `Generated ${countGenerated} of ${targetCount} questions from available source facts`,
+            'info'
+          );
+        }
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setQuizError('Unable to reach the quiz generation service. Please try again.');
+        }
+      } finally {
+        if (quizAbortRef.current === controller) {
+          setIsGeneratingQuiz(false);
+          quizAbortRef.current = null;
+          inFlightQuizKeyRef.current = null;
+        }
+      }
+    },
+    [addToast, analysis, perspective, sourceText, summaryLength, updateHistory]
   );
 
   const runSummarization = useCallback(
@@ -379,13 +556,21 @@ export default function App() {
         return;
       }
 
+      const historyReusableAnalysis =
+        history.find(
+          (item) =>
+            item.sourceText.trim() === trimmed &&
+            item.perspective === targetPerspective &&
+            item.analysis !== null
+        )?.analysis ?? null;
+
       const reusableAnalysis =
         analysis &&
         !isDemoPreviewOutput &&
         analysis.sourceText === trimmed &&
         lastAnalyzedPerspectiveRef.current === targetPerspective
           ? analysis
-          : null;
+          : historyReusableAnalysis;
 
       cancelActiveRequests();
       setValidationError(false);
@@ -407,7 +592,11 @@ export default function App() {
       const streamController = new AbortController();
       streamAbortRef.current = streamController;
 
-      if (!reusableAnalysis) {
+      if (reusableAnalysis) {
+        setAnalysis(reusableAnalysis);
+        lastAnalyzedTextRef.current = trimmed;
+        lastAnalyzedPerspectiveRef.current = targetPerspective;
+      } else {
         void runLiveAnalysis(trimmed, targetPerspective, runDocId, targetLength);
       }
 
@@ -614,6 +803,7 @@ export default function App() {
     setErrorMessage('');
     setAnalysis(null);
     setAnalysisError(null);
+    setQuizError(null);
     setIsDemoPreviewOutput(false);
     setActiveDocId(null);
     lastAnalyzedTextRef.current = '';
@@ -713,7 +903,10 @@ export default function App() {
 
       setAnalysis(entry.analysis);
       setAnalysisError(null);
+      setQuizError(null);
       setIsAnalyzing(false);
+      setIsGeneratingQuiz(false);
+      setQuizCount(entry.analysis?.study.quizMeta?.requestedCount ?? DEFAULT_QUIZ_COUNT);
 
       if (entry.analysis) {
         lastAnalyzedTextRef.current = entry.sourceText.trim();
@@ -747,6 +940,7 @@ export default function App() {
   }, [addToast, setActiveDocId]);
 
   const handleSelectPreviewState = (targetState: PreviewState) => {
+    if (!IS_DEV_PREVIEW) return;
     cancelActiveRequests();
     setActivePreviewState(targetState);
 
@@ -848,9 +1042,19 @@ export default function App() {
       />
 
       <main className="flex-1">
+        {activePage === 'home' && (
+          <HomePage
+            onNavigate={navigateToPage}
+            onStartSummarizing={scrollToWorkspaceAndFocus}
+          />
+        )}
+
         {activePage === 'summarizer' && (
           <>
-            <HeroSection onStartSummarizing={scrollToWorkspaceAndFocus} />
+            <HeroSection
+              onStartSummarizing={scrollToWorkspaceAndFocus}
+              onExploreFeatures={handleExploreFeatures}
+            />
 
             <SummarizationWorkspace
               textareaRef={textareaRef}
@@ -863,7 +1067,7 @@ export default function App() {
               perspective={perspective}
               onPerspectiveChange={handlePerspectiveChange}
               outputState={outputState}
-              activePreviewState={activePreviewState}
+              activePreviewState={IS_DEV_PREVIEW ? activePreviewState : undefined}
               validationError={validationError}
               validationMessage={validationMessage}
               streamingText={streamingText}
@@ -883,18 +1087,18 @@ export default function App() {
               onSummarize={() => void runSummarization()}
               onViewAnalysisResults={() => navigateToPage('analysis')}
               onOpenStudyMode={() => navigateToPage('study')}
-              onSelectPreviewState={handleSelectPreviewState}
+              onSelectPreviewState={IS_DEV_PREVIEW ? handleSelectPreviewState : undefined}
               onCopiedSummary={() => addToast('Summary copied to clipboard', 'success')}
               onCopyError={() => addToast('Unable to copy automatically in this browser', 'error')}
             />
-
-            <FeaturesAndHowItWorks />
           </>
         )}
 
         {activePage === 'analysis' && (
           <AnalysisResultsPage
             sourceText={sourceText}
+            summaryParagraphs={isDemoPreviewOutput ? [] : summaryParagraphs}
+            summaryMeta={isDemoPreviewOutput ? '' : summaryMeta}
             perspective={perspective}
             summaryLength={summaryLength}
             wordsCount={wordsCount}
@@ -923,10 +1127,21 @@ export default function App() {
             analysis={activeAnalysis}
             isAnalyzing={isAnalyzing}
             analysisError={analysisError}
+            selectedQuizCount={quizCount}
+            isGeneratingQuiz={isGeneratingQuiz}
+            quizError={quizError}
             historyCount={history.length}
             onGenerateAnalysis={() =>
-              void runLiveAnalysis(sourceText, perspective, activeDocumentIdRef.current, summaryLength)
+              void runLiveAnalysis(
+                sourceText,
+                perspective,
+                activeDocumentIdRef.current,
+                summaryLength,
+                quizCount
+              )
             }
+            onSelectQuizCount={(nextCount) => void runQuizGeneration(nextCount)}
+            onRetryQuiz={() => void runQuizGeneration(quizCount)}
             onGoToSummarizer={() => navigateToPage('summarizer')}
             onGoToAnalysis={() => navigateToPage('analysis')}
             onGoToHistory={() => navigateToPage('history')}
@@ -945,7 +1160,11 @@ export default function App() {
         )}
       </main>
 
-      <Footer onNavigate={navigateToPage} />
+      <Footer
+        variant={getFooterVariant(activePage)}
+        activePage={activePage}
+        onNavigate={navigateToPage}
+      />
 
       {/* Back to Top Control */}
       <button

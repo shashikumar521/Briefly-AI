@@ -1,19 +1,29 @@
 import type { CSSProperties } from 'react';
 import { ArrowRight, CheckCircle2, FileSearch, ListChecks } from 'lucide-react';
 import { usePrefersReducedMotion } from '../utils/motion';
+import { BrieflyLogoMark } from './BrieflyLogo';
 
 interface HeroSectionProps {
   onStartSummarizing: () => void;
+  onExploreFeatures?: () => void;
 }
 
-export function HeroSection({ onStartSummarizing }: HeroSectionProps) {
+export function HeroSection({ onStartSummarizing, onExploreFeatures }: HeroSectionProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const stagger = (index: number): CSSProperties =>
     ({ '--stagger-index': index }) as CSSProperties;
 
   const handleExploreFeatures = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const target = document.getElementById('features');
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    if (onExploreFeatures) {
+      e.preventDefault();
+      onExploreFeatures();
+      return;
+    }
+    const target = document.getElementById('home-features');
     if (target) {
       e.preventDefault();
       target.scrollIntoView({
@@ -28,21 +38,24 @@ export function HeroSection({ onStartSummarizing }: HeroSectionProps) {
       {/* Subtle Ambient Gradient & Decorative Float Layer */}
       <div
         aria-hidden="true"
-        className="briefly-hero-ambient pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[720px] h-[220px] rounded-full bg-radial from-violet-200/35 via-violet-100/20 to-transparent blur-2xl"
+        className="briefly-hero-ambient pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[720px] h-[220px] rounded-full bg-radial from-violet-200/35 via-sky-100/20 to-transparent blur-2xl"
       />
       <div
         aria-hidden="true"
-        className="briefly-hero-float pointer-events-none hidden md:block absolute top-6 right-[14%] w-28 h-28 rounded-full bg-radial from-violet-200/25 to-transparent blur-xl"
+        className="briefly-hero-float pointer-events-none hidden md:block absolute top-6 right-[14%] w-28 h-28 rounded-full bg-radial from-sky-200/25 via-violet-200/20 to-transparent blur-xl"
       />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-2.5">
-          <h1
+          <div
             style={stagger(0)}
-            className="briefly-fade-up font-display text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-slate-900 leading-[1.15] text-balance"
+            className="briefly-fade-up inline-flex items-center justify-center gap-2.5"
           >
-            Understand More. Read Less.
-          </h1>
+            <BrieflyLogoMark size="sm" animated />
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-tight text-slate-900 leading-[1.15] text-balance">
+              Understand More. Read Less.
+            </h1>
+          </div>
 
           <p
             style={stagger(1)}
@@ -67,7 +80,7 @@ export function HeroSection({ onStartSummarizing }: HeroSectionProps) {
             </button>
 
             <a
-              href="#features"
+              href="/#home-features"
               style={stagger(3)}
               onClick={handleExploreFeatures}
               className="briefly-fade-up briefly-btn-press inline-flex items-center justify-center px-5 py-2.5 min-h-[42px] rounded-lg border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0"

@@ -1,6 +1,11 @@
-import type { QuizItem } from '../types/workspace';
+import {
+  VALID_QUIZ_COUNTS,
+  type QuizItem,
+  type QuizQuestionCount,
+} from '../types/workspace';
 
 export const QUIZ_OPTION_COUNT = 4;
+export const DEFAULT_QUIZ_COUNT: QuizQuestionCount = 10;
 
 export interface QuizResultsSummary {
   total: number;
@@ -8,6 +13,13 @@ export interface QuizResultsSummary {
   correct: number;
   incorrect: number;
   percentage: number;
+}
+
+export function isValidQuizCount(value: unknown): value is QuizQuestionCount {
+  return (
+    typeof value === 'number' &&
+    (VALID_QUIZ_COUNTS as readonly number[]).includes(value)
+  );
 }
 
 export function isValidQuizItem(item: QuizItem | null | undefined): item is QuizItem {
@@ -50,6 +62,26 @@ export function recordQuizAnswer(
     ...answers,
     [questionIndex]: optionIndex,
   };
+}
+
+export function areAllQuestionsAnswered(
+  quizItems: readonly QuizItem[],
+  answers: Record<number, number>
+): boolean {
+  if (quizItems.length === 0) return false;
+  for (let i = 0; i < quizItems.length; i++) {
+    if (answers[i] === undefined) return false;
+  }
+  return true;
+}
+
+export function getPreviousQuestionIndex(currentIndex: number): number {
+  return Math.max(0, currentIndex - 1);
+}
+
+export function getNextQuestionIndex(currentIndex: number, totalQuestions: number): number {
+  if (totalQuestions <= 0) return 0;
+  return Math.min(totalQuestions - 1, currentIndex + 1);
 }
 
 export function computeQuizSummary(

@@ -17,11 +17,22 @@ import {
   type GroqClientLike,
 } from "../server.ts";
 import {
+  areAllQuestionsAnswered,
   computeQuizSummary,
+  getNextQuestionIndex,
+  getPreviousQuestionIndex,
   isValidQuizItem,
   recordQuizAnswer,
 } from "../src/utils/quiz.ts";
 import { getPageFromPath, getPathForPage } from "../src/utils/navigation.ts";
+import { isDeveloperPreviewEnabled } from "../src/components/DeveloperStatePreview.tsx";
+import { getFooterVariant } from "../src/components/Footer.tsx";
+import {
+  buildReportFilename,
+  buildUnderstandingReport,
+  formatUnderstandingReportJson,
+  formatUnderstandingReportMarkdown,
+} from "../src/utils/understandingReport.ts";
 import {
   attachAnalysisToHistory,
   clearAllHistory,
@@ -55,6 +66,27 @@ async function withServer(
       server.close((err) => (err ? reject(err) : resolve()));
     });
   }
+}
+
+interface ParsedSseEvent {
+  type?: string;
+  text?: string;
+  code?: string;
+  status?: number;
+  message?: string;
+  [key: string]: unknown;
+}
+
+function parseSseEvents(rawBody: string): ParsedSseEvent[] {
+  const events: ParsedSseEvent[] = [];
+  for (const line of rawBody.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) continue;
+    const payload = trimmed.slice(5).trim();
+    if (!payload) continue;
+    events.push(JSON.parse(payload) as ParsedSseEvent);
+  }
+  return events;
 }
 
 function createSuccessGroqClient(capturedCalls: Array<{ model: string; messages: GroqChatMessage[] }> = []): GroqClientLike {
@@ -758,17 +790,21 @@ test("12. Quiz answer selection prevents duplicate submissions, computes score/p
   });
 });
 
-test("13. Navigation maps all four pages cleanly and falls back safely for unknown paths", () => {
-  assert.equal(getPageFromPath("/"), "summarizer");
+test("13. Navigation maps all five pages cleanly with Home as default and falls back safely for unknown paths", () => {
+  assert.equal(getPageFromPath("/"), "home");
+  assert.equal(getPageFromPath("/home"), "home");
+  assert.equal(getPageFromPath("/home/"), "home");
   assert.equal(getPageFromPath("/summarizer"), "summarizer");
+  assert.equal(getPageFromPath("/summarizer/"), "summarizer");
   assert.equal(getPageFromPath("/analysis"), "analysis");
   assert.equal(getPageFromPath("/analysis/"), "analysis");
   assert.equal(getPageFromPath("/study"), "study");
   assert.equal(getPageFromPath("/STUDY/"), "study");
   assert.equal(getPageFromPath("/history"), "history");
-  assert.equal(getPageFromPath("/unknown/route"), "summarizer");
+  assert.equal(getPageFromPath("/unknown/route"), "home");
 
-  assert.equal(getPathForPage("summarizer"), "/");
+  assert.equal(getPathForPage("home"), "/");
+  assert.equal(getPathForPage("summarizer"), "/summarizer");
   assert.equal(getPathForPage("analysis"), "/analysis");
   assert.equal(getPathForPage("study"), "/study");
   assert.equal(getPathForPage("history"), "/history");
@@ -937,4 +973,685 @@ test("14. Document history associates summaries and analyses without duplicates,
   }
   assert.equal(capped.length, MAX_HISTORY_ITEMS);
 });
+
+test("15. POST /api/quiz supports 10, 15, and 20 distinct source-grounded questions across three different source texts and rejects invalid counts", async () => {
+  const sources = [
+    {
+      topic: "Distributed Solar Microgrids",
+      keyword: "microgrid",
+      text: "Recent advances in distributed solar microgrids have enabled rural municipalities to reduce transmission losses by up to 34% while improving grid resilience during severe weather events. Community microgrids pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software, offsetting upfront installation costs within 4.5 years across 42 regional deployments. Policymakers are updating interconnection standards to accelerate permitting and expand shared neighborhood resilience.",
+    },
+    {
+      topic: "Quantum Error Correction",
+      keyword: "qubit",
+      text: "Surface-code quantum error correction encodes a single logical qubit across dozens of physical superconducting qubits arranged in a two-dimensional lattice. By continuously measuring parity-check stabilizers without collapsing the encoded state, researchers lowered logical error rates below the fault-tolerance threshold during cryogenic dilution-refrigerator trials, establishing a scalable pathway for fault-tolerant quantum processors.",
+    },
+    {
+      topic: "Urban Heat Island Mitigation",
+      keyword: "canopy",
+      text: "Cities deploying reflective cool roofs alongside expanded urban tree canopy corridors reduced peak afternoon street-level temperatures by 3.2 degrees Celsius during summer heatwaves. Municipal water-retention bioswales further enhanced evaporative cooling while cutting stormwater runoff into aging combined sewer networks by 28%, lowering emergency heat-related hospital admissions across dense residential districts.",
+    },
+  ];
+
+  const conceptTemplates = [
+    "primary efficiency outcome",
+    "core infrastructure architecture",
+    "measured performance metric",
+    "resilience impact under extreme conditions",
+    "key hardware or natural component",
+    "control or regulatory mechanism",
+    "operational deployment scale",
+    "economic or cost recovery factor",
+    "secondary environmental or system benefit",
+    "comparison with legacy centralized approaches",
+    "measurement or validation methodology",
+    "critical bottleneck or constraint",
+    "policy or municipal adoption driver",
+    "long-term scalability implication",
+    "risk reduction outcome for end users",
+    "interaction between paired technologies",
+    "timing of peak observed benefit",
+    "maintenance or operating environment",
+    "community or institutional stakeholder impact",
+    "future outlook highlighted by the passage",
+  ];
+
+  const requestedCounts = [10, 15, 20] as const;
+
+  for (const source of sources) {
+    for (const targetCount of requestedCounts) {
+      const clientFactory = (): GroqClientLike => ({
+        async createChatStream() {
+          async function* gen() {
+            yield "Summary";
+          }
+          return gen();
+        },
+        async createJsonCompletion() {
+          const quiz = conceptTemplates.slice(0, targetCount).map((concept, idx) => ({
+            q: `In the ${source.topic} passage, what explains the ${source.keyword} ${concept} (concept ${idx + 1})?`,
+            options: [
+              `Verified ${source.keyword} fact about ${concept}`,
+              `Unsupported distractor alpha ${idx + 1}`,
+              `Unsupported distractor beta ${idx + 1}`,
+              `Unsupported distractor gamma ${idx + 1}`,
+            ],
+            correct: idx % REQUIRED_QUIZ_OPTIONS,
+            explanation: `Grounded in the ${source.topic} source text regarding ${concept}.`,
+          }));
+          return JSON.stringify({ quiz, insufficientSource: false, reason: "" });
+        },
+      });
+
+      await withServer(clientFactory, undefined, async (baseUrl) => {
+        const res = await fetch(`${baseUrl}/api/quiz`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: source.text,
+            perspective: "student",
+            count: targetCount,
+          }),
+        });
+        assert.equal(res.status, 200);
+        const data = await res.json();
+
+        assert.equal(data.quiz.length, targetCount);
+        assert.equal(data.quizMeta.requestedCount, targetCount);
+        assert.equal(data.quizMeta.generatedCount, targetCount);
+        assert.equal(data.quizMeta.isComplete, true);
+        assert.equal(data.quizMeta.insufficientSource, false);
+        assert.equal(data.quizMeta.notice, null);
+
+        const seen = new Set<string>();
+        for (const item of data.quiz) {
+          assert.equal(isValidQuizItem(item), true);
+          assert.equal(item.options.length, REQUIRED_QUIZ_OPTIONS);
+          assert.ok(Number.isInteger(item.correct) && item.correct >= 0 && item.correct < 4);
+          assert.ok(item.q.toLowerCase().includes(source.keyword));
+          assert.ok(item.explanation.length > 0);
+          assert.equal(seen.has(item.q), false);
+          seen.add(item.q);
+        }
+      });
+    }
+  }
+
+  // Reject invalid question counts
+  await withServer(() => createSuccessGroqClient(), undefined, async (baseUrl) => {
+    for (const invalidCount of [1, 5, 12, 25, "10"]) {
+      const res = await fetch(`${baseUrl}/api/quiz`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: sources[0].text,
+          perspective: "professional",
+          count: invalidCount,
+        }),
+      });
+      assert.equal(res.status, 400);
+      const data = await res.json();
+      assert.equal(data.code, "VALIDATION_ERROR");
+    }
+  });
+});
+
+test("16. Controlled continuation recovers from 1-question initial responses, parses field aliases, and reports insufficient source honestly", async () => {
+  const richSource =
+    "Distributed solar microgrids pair rooftop photovoltaic arrays with localized battery storage and automated load-balancing software to cut transmission losses by up to 34% and recover installation costs within 4.5 years across 42 rural municipal deployments while updating regional interconnection standards.";
+
+  // A. Primary pass returns only 1 question (with question/correctAnswerIndex aliases), continuation completes 20 questions across 3 passes
+  let pass = 0;
+  const multiPassClient = (): GroqClientLike => ({
+    async createChatStream() {
+      async function* gen() {
+        yield "Summary";
+      }
+      return gen();
+    },
+    async createJsonCompletion() {
+      pass += 1;
+      const makeBatch = (start: number, count: number) =>
+        Array.from({ length: count }, (_, offset) => {
+          const n = start + offset;
+          return {
+            question: `Distinct microgrid concept #${n}: what verified detail appears in aspect ${n}?`,
+            options: [`Fact ${n}A`, `Fact ${n}B`, `Fact ${n}C`, `Fact ${n}D`],
+            correctAnswerIndex: n % 4,
+            explanation: `Source-grounded explanation for aspect ${n}.`,
+          };
+        });
+
+      if (pass === 1) {
+        return JSON.stringify({
+          topics: ["Solar Microgrids"],
+          insights: [],
+          actions: { tasks: [], decisions: [], recommendations: [] },
+          study: {
+            notes: { leftTitle: "Concepts", leftItems: [], rightTitle: "Data", rightItems: [] },
+            flashcards: [],
+            quiz: makeBatch(1, 1), // Simulates the old 1-question initial response bug
+          },
+        });
+      }
+      if (pass === 2) {
+        return JSON.stringify({ questions: makeBatch(2, 9) });
+      }
+      if (pass === 3) {
+        return JSON.stringify({ quiz: makeBatch(11, 10) });
+      }
+      return JSON.stringify({ quiz: [] });
+    },
+  });
+
+  await withServer(multiPassClient, undefined, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: richSource, perspective: "researcher", quizCount: 20 }),
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(pass, 3);
+    assert.equal(data.study.quiz.length, 20);
+    assert.equal(data.study.quizMeta.requestedCount, 20);
+    assert.equal(data.study.quizMeta.generatedCount, 20);
+    assert.equal(data.study.quizMeta.isComplete, true);
+    assert.equal(data.study.quizMeta.insufficientSource, false);
+  });
+
+  // B. Insufficient source text: AI signals insufficientSource: true with only 3 genuinely grounded questions
+  const insufficientClient = (): GroqClientLike => ({
+    async createChatStream() {
+      async function* gen() {
+        yield "Summary";
+      }
+      return gen();
+    },
+    async createJsonCompletion() {
+      return JSON.stringify({
+        quiz: [
+          {
+            q: "What loss reduction is stated for rural microgrids?",
+            options: ["10%", "34%", "60%", "90%"],
+            correct: 1,
+            explanation: "The passage cites up to 34% loss reduction.",
+          },
+          {
+            q: "How many deployments were studied in the microgrid text?",
+            options: ["12", "24", "42", "80"],
+            correct: 2,
+            explanation: "The passage mentions 42 regional deployments.",
+          },
+          {
+            q: "What payback period is reported for microgrid costs?",
+            options: ["1.5 years", "4.5 years", "8 years", "12 years"],
+            correct: 1,
+            explanation: "Upfront costs are offset within 4.5 years.",
+          },
+        ],
+        insufficientSource: true,
+        reason: "The source passage only contains enough distinct facts for 3 grounded questions without inventing information.",
+      });
+    },
+  });
+
+  await withServer(insufficientClient, undefined, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/quiz`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: richSource, perspective: "student", count: 15 }),
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.quiz.length, 3);
+    assert.equal(data.quizMeta.requestedCount, 15);
+    assert.equal(data.quizMeta.generatedCount, 3);
+    assert.equal(data.quizMeta.isComplete, false);
+    assert.equal(data.quizMeta.insufficientSource, true);
+    assert.match(data.quizMeta.notice, /3 grounded questions/i);
+  });
+});
+
+test("17. Quiz navigation supports Previous/Next, persists answers across navigation, enforces single submission, and gates View Results until complete", () => {
+  for (const total of [10, 15, 20] as const) {
+    const quizItems = Array.from({ length: total }, (_, i) => ({
+      q: `Question ${i + 1} of ${total}?`,
+      options: ["Alpha", "Beta", "Gamma", "Delta"],
+      correct: i % 4,
+      explanation: `Explanation ${i + 1}.`,
+    }));
+
+    let idx = 0;
+    let answers: Record<number, number> = {};
+
+    // Boundary check at start
+    assert.equal(getPreviousQuestionIndex(idx), 0);
+
+    // Answer Q1, navigate forward to Q2, skip Q2, navigate to Q3, answer Q3, navigate back to Q1
+    answers = recordQuizAnswer(answers, idx, quizItems[0].correct, quizItems);
+    idx = getNextQuestionIndex(idx, total); // 1
+    assert.equal(idx, 1);
+    idx = getNextQuestionIndex(idx, total); // 2
+    assert.equal(idx, 2);
+    answers = recordQuizAnswer(answers, idx, (quizItems[2].correct + 1) % 4, quizItems);
+
+    // Navigate back to Q1 and verify original answer persisted and cannot be overwritten
+    idx = getPreviousQuestionIndex(idx); // 1
+    idx = getPreviousQuestionIndex(idx); // 0
+    assert.equal(idx, 0);
+    assert.equal(answers[0], quizItems[0].correct);
+    answers = recordQuizAnswer(answers, 0, (quizItems[0].correct + 2) % 4, quizItems);
+    assert.equal(answers[0], quizItems[0].correct);
+
+    // Not all questions answered yet -> View Results must remain gated
+    assert.equal(areAllQuestionsAnswered(quizItems, answers), false);
+
+    // Answer all remaining questions correctly
+    for (let i = 0; i < total; i++) {
+      if (answers[i] === undefined) {
+        answers = recordQuizAnswer(answers, i, quizItems[i].correct, quizItems);
+      }
+    }
+
+    assert.equal(areAllQuestionsAnswered(quizItems, answers), true);
+    assert.equal(getNextQuestionIndex(total - 1, total), total - 1);
+
+    const summary = computeQuizSummary(quizItems, answers);
+    assert.equal(summary.total, total);
+    assert.equal(summary.answered, total);
+    assert.equal(summary.correct, total - 1); // Only Q3 was intentionally wrong
+    assert.equal(summary.incorrect, 1);
+    assert.equal(summary.percentage, Math.round(((total - 1) / total) * 100));
+  }
+});
+
+test("18. Developer State Preview is enabled only in development mode and hidden in production", () => {
+  assert.equal(isDeveloperPreviewEnabled({ DEV: true, MODE: "development" }), true);
+  assert.equal(isDeveloperPreviewEnabled({ DEV: false, MODE: "development" }), true);
+  assert.equal(isDeveloperPreviewEnabled({ DEV: false, MODE: "production" }), false);
+  assert.equal(isDeveloperPreviewEnabled({}), false);
+});
+
+test("19. Footer renders full variant on Home and minimal variant on Summarizer, Analysis Results, Smart Study Mode, and History", () => {
+  assert.equal(getFooterVariant("home"), "full");
+  assert.equal(getFooterVariant("summarizer"), "minimal");
+  assert.equal(getFooterVariant("analysis"), "minimal");
+  assert.equal(getFooterVariant("study"), "minimal");
+  assert.equal(getFooterVariant("history"), "minimal");
+});
+
+test("20. API security headers, health endpoint non-leakage, and JSON 404 for unknown /api routes", async () => {
+  const originalKey = process.env.GROQ_API_KEY;
+  const sentinelSecret = "gsk_super_secret_test_token_do_not_leak_987654";
+  process.env.GROQ_API_KEY = sentinelSecret;
+
+  try {
+    await withServer(() => createSuccessGroqClient(), undefined, async (baseUrl) => {
+      const healthRes = await fetch(`${baseUrl}/api/health`);
+      assert.equal(healthRes.status, 200);
+      assert.equal(healthRes.headers.get("x-powered-by"), null);
+      assert.equal(healthRes.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(healthRes.headers.get("referrer-policy"), "no-referrer");
+      assert.equal(healthRes.headers.get("cache-control"), "no-store");
+
+      const healthText = await healthRes.text();
+      assert.equal(healthText.includes(sentinelSecret), false);
+      const healthJson = JSON.parse(healthText);
+      assert.equal(healthJson.status, "ok");
+      assert.equal(healthJson.groqConfigured, true);
+      assert.equal(typeof healthJson.model, "string");
+
+      const missingRes = await fetch(`${baseUrl}/api/does-not-exist`, { method: "POST" });
+      assert.equal(missingRes.status, 404);
+      const missingJson = await missingRes.json();
+      assert.equal(missingJson.code, "NOT_FOUND");
+      assert.equal(missingRes.headers.get("x-powered-by"), null);
+    });
+  } finally {
+    if (originalKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = originalKey;
+  }
+});
+
+test("21. Timeout handling (pre-stream, mid-stream, /api/analyze) and empty stream protection return safe structured errors", async () => {
+  // Pre-stream & /api/analyze timeout -> 504 TIMEOUT
+  const preTimeoutClient = (): GroqClientLike => ({
+    async createChatStream() {
+      throw new GroqProviderError(504, "TIMEOUT", "The AI request timed out. Please try again.");
+    },
+    async createJsonCompletion() {
+      throw new GroqProviderError(504, "TIMEOUT", "The AI request timed out. Please try again.");
+    },
+  });
+
+  await withServer(preTimeoutClient, undefined, async (baseUrl) => {
+    const streamRes = await fetch(`${baseUrl}/api/summarize/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Timeout check input.", length: "short", perspective: "student" }),
+    });
+    assert.equal(streamRes.status, 504);
+    const streamErr = await streamRes.json();
+    assert.equal(streamErr.code, "TIMEOUT");
+
+    const analyzeRes = await fetch(`${baseUrl}/api/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Timeout check input.", perspective: "student" }),
+    });
+    assert.equal(analyzeRes.status, 504);
+    const analyzeErr = await analyzeRes.json();
+    assert.equal(analyzeErr.code, "TIMEOUT");
+  });
+
+  // Mid-stream timeout -> SSE error event with status 504 and code TIMEOUT
+  const midTimeoutClient = (): GroqClientLike => ({
+    async createChatStream() {
+      async function* gen() {
+        yield "Partial chunk before timeout";
+        throw new GroqProviderError(504, "TIMEOUT", "The AI request timed out. Please try again.");
+      }
+      return gen();
+    },
+    async createJsonCompletion() {
+      return "{}";
+    },
+  });
+
+  await withServer(midTimeoutClient, undefined, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/summarize/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Mid-stream timeout test.", length: "short", perspective: "student" }),
+    });
+    assert.equal(res.status, 200);
+    const events = parseSseEvents(await res.text());
+    const errorEvent = events.find((e) => e.type === "error");
+    assert.ok(errorEvent);
+    assert.equal(errorEvent.status, 504);
+    assert.equal(errorEvent.code, "TIMEOUT");
+  });
+
+  // Empty stream -> emits SSE error instead of blank done event
+  const emptyStreamClient = (): GroqClientLike => ({
+    async createChatStream() {
+      async function* gen() {
+        yield "   ";
+      }
+      return gen();
+    },
+    async createJsonCompletion() {
+      return "{}";
+    },
+  });
+
+  await withServer(emptyStreamClient, undefined, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/summarize/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Empty stream test.", length: "short", perspective: "student" }),
+    });
+    assert.equal(res.status, 200);
+    const events = parseSseEvents(await res.text());
+    assert.equal(events.some((e) => e.type === "done"), false);
+    const errorEvent = events.find((e) => e.type === "error");
+    assert.ok(errorEvent);
+    assert.equal(errorEvent.code, "API_ERROR");
+  });
+});
+
+test("22. Client disconnect during SSE streaming aborts the upstream AbortSignal cleanly", async () => {
+  let upstreamAborted = false;
+
+  const slowStreamClient = (): GroqClientLike => ({
+    async createChatStream({ signal }) {
+      async function* gen() {
+        signal?.addEventListener("abort", () => {
+          upstreamAborted = true;
+        });
+        yield "First token ";
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 2500);
+          signal?.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              resolve();
+            },
+            { once: true }
+          );
+        });
+        if (!signal?.aborted) {
+          yield "Never delivered";
+        }
+      }
+      return gen();
+    },
+    async createJsonCompletion() {
+      return "{}";
+    },
+  });
+
+  await withServer(slowStreamClient, undefined, async (baseUrl) => {
+    const clientAbort = new AbortController();
+    const res = await fetch(`${baseUrl}/api/summarize/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Disconnect abort test text.", length: "short", perspective: "student" }),
+      signal: clientAbort.signal,
+    });
+    assert.equal(res.status, 200);
+    const reader = res.body!.getReader();
+    const firstRead = await reader.read();
+    assert.equal(firstRead.done, false);
+
+    // Abort client mid-stream and allow server close event to propagate
+    clientAbort.abort();
+    await reader.cancel().catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    assert.equal(upstreamAborted, true);
+  });
+});
+
+test("23. POST /api/analyze verifies grounding supportedFacts verbatim quotes and preserves interpretations and informationGaps", async () => {
+  const source =
+    "Distributed solar microgrids cut long-distance transmission losses by up to 34% across rural regions. Pilot deployments recovered upfront installation costs within 4.5 years.";
+
+  const groundingClient = (): GroqClientLike => ({
+    async createChatStream() {
+      async function* gen() {
+        yield "Summary";
+      }
+      return gen();
+    },
+    async createJsonCompletion() {
+      return JSON.stringify({
+        topics: ["Solar Microgrids", "Grid Resilience"],
+        insights: [
+          {
+            id: 1,
+            category: "Key Finding",
+            summary: "Microgrids significantly reduce transmission losses in rural regions.",
+            exactQuote: "cut long-distance transmission losses by up to 34% across rural regions",
+          },
+        ],
+        actions: {
+          tasks: ["Evaluate rural deployment sites"],
+          decisions: [],
+          recommendations: ["Prioritize regions with high transmission loss"],
+        },
+        study: {
+          notes: {
+            leftTitle: "Key Data",
+            leftItems: [{ term: "Loss reduction", detail: "Up to 34%" }],
+            rightTitle: "Economics",
+            rightItems: [{ term: "Payback", detail: "4.5 years" }],
+          },
+          flashcards: [{ q: "What is the payback period?", a: "4.5 years." }],
+          quiz: Array.from({ length: 10 }, (_, idx) => ({
+            q: `Verified microgrid comprehension question ${idx + 1} about factor ${idx + 1}?`,
+            options: [`Answer ${idx}A`, `Answer ${idx}B`, `Answer ${idx}C`, `Answer ${idx}D`],
+            correct: idx % 4,
+            explanation: `Supported by source fact ${idx + 1}.`,
+          })),
+        },
+        grounding: {
+          supportedFacts: [
+            {
+              statement: "Pilot deployments recovered installation costs within 4.5 years.",
+              exactQuote: "Pilot deployments recovered upfront installation costs within 4.5 years.",
+            },
+            {
+              statement: "Fabricated claim not supported by verbatim quote.",
+              exactQuote: "This exact sentence does not appear anywhere in the source text.",
+            },
+          ],
+          interpretations: [
+            "Faster cost recovery improves financial viability for rural utilities.",
+          ],
+          informationGaps: [
+            "The source does not state total capital cost per installation or battery warranty duration.",
+          ],
+        },
+      });
+    },
+  });
+
+  await withServer(groundingClient, undefined, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: source, perspective: "professional" }),
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.grounding.supportedFacts.length, 2);
+    assert.equal(data.grounding.supportedFacts[0].hasEvidence, true);
+    assert.equal(
+      data.grounding.supportedFacts[0].exactQuote,
+      "Pilot deployments recovered upfront installation costs within 4.5 years."
+    );
+    // Fabricated quote MUST be stripped and marked hasEvidence: false
+    assert.equal(data.grounding.supportedFacts[1].hasEvidence, false);
+    assert.equal(data.grounding.supportedFacts[1].exactQuote, "");
+    assert.deepEqual(data.grounding.interpretations, [
+      "Faster cost recovery improves financial viability for rural utilities.",
+    ]);
+    assert.deepEqual(data.grounding.informationGaps, [
+      "The source does not state total capital cost per installation or battery warranty duration.",
+    ]);
+  });
+});
+
+test("24. Source-Grounded Understanding Report separates facts, interpretations, recommendations, and source gaps and exports clean Markdown/JSON", () => {
+  const sourceText =
+    "Distributed solar microgrids cut transmission losses by up to 34% and recover costs within 4.5 years.";
+  const analysis: DocumentAnalysis = {
+    sourceText,
+    topics: ["Solar Microgrids", "Transmission Efficiency"],
+    insights: [
+      {
+        id: 1,
+        category: "Key Finding",
+        summary: "Microgrids lower transmission losses by up to 34%.",
+        exactQuote: "cut transmission losses by up to 34%",
+        hasEvidence: true,
+      },
+      {
+        id: 2,
+        category: "Conclusion",
+        summary: "Community-scale projects may simplify local permitting over time.",
+        exactQuote: "",
+        hasEvidence: false,
+      },
+    ],
+    actions: {
+      tasks: ["Benchmark baseline feeder losses"],
+      decisions: ["Adopt modular battery sizing"],
+      recommendations: ["Pilot microgrids on long rural distribution lines"],
+    },
+    study: {
+      notes: {
+        leftTitle: "Key Data",
+        leftItems: [{ term: "34%", detail: "Transmission loss reduction" }],
+        rightTitle: "Implications",
+        rightItems: [{ term: "4.5 years", detail: "Payback period" }],
+      },
+      flashcards: [{ q: "How much are losses cut?", a: "Up to 34%." }],
+      quiz: [
+        {
+          q: "What payback window is reported?",
+          options: ["1 year", "2.5 years", "4.5 years", "9 years"],
+          correct: 2,
+          explanation: "Costs are recovered within 4.5 years.",
+        },
+      ],
+    },
+    grounding: {
+      supportedFacts: [
+        {
+          statement: "Installation costs are recovered within 4.5 years.",
+          exactQuote: "recover costs within 4.5 years",
+          hasEvidence: true,
+        },
+        {
+          statement: "Unquoted secondary claim.",
+          exactQuote: "",
+          hasEvidence: false,
+        },
+      ],
+      interpretations: ["Shorter payback timelines reduce municipal financing risk."],
+      informationGaps: ["Maintenance labor costs and geographic climate conditions are not provided."],
+    },
+  };
+
+  const report = buildUnderstandingReport({
+    sourceText,
+    summaryParagraphs: ["Distributed solar microgrids cut losses by 34% with a 4.5-year payback."],
+    summaryMeta: "Professional · Short · 35% shorter",
+    perspective: "professional",
+    summaryLength: "short",
+    wordsCount: 16,
+    readingMinutes: 1,
+    analysis,
+    generatedAt: "2026-11-27T22:45:00.000Z",
+  });
+
+  // Only server-verified verbatim claims appear in supportedFacts
+  assert.equal(report.supportedFacts.length, 2);
+  assert.ok(report.supportedFacts.every((f) => f.hasEvidence && f.exactQuote.length > 0));
+
+  // Unverified claims/insights are transparently surfaced under interpretations rather than facts
+  assert.equal(report.interpretations.length, 3);
+  assert.ok(report.interpretations.includes("Shorter payback timelines reduce municipal financing risk."));
+  assert.ok(report.interpretations.includes("Unquoted secondary claim."));
+  assert.ok(
+    report.interpretations.includes("Community-scale projects may simplify local permitting over time.")
+  );
+
+  // Source gaps preserved accurately
+  assert.deepEqual(report.informationGaps, [
+    "Maintenance labor costs and geographic climate conditions are not provided.",
+  ]);
+
+  // Markdown & JSON exports contain all 4 required epistemological sections
+  const markdown = formatUnderstandingReportMarkdown(report);
+  assert.ok(markdown.includes("# Source-Grounded Understanding Report"));
+  assert.ok(markdown.includes("## 1. Facts Directly Supported by the Document"));
+  assert.ok(markdown.includes("## 2. AI-Generated Interpretations"));
+  assert.ok(markdown.includes("## 3. Action Items, Decisions & Recommendations"));
+  assert.ok(markdown.includes("## 4. Information Not Established by the Source"));
+  assert.ok(markdown.includes('Verified Source Quote:* "recover costs within 4.5 years"'));
+
+  const parsedJson = JSON.parse(formatUnderstandingReportJson(report));
+  assert.equal(parsedJson.supportedFacts.length, 2);
+  assert.equal(parsedJson.studyOverview.quizCount, 1);
+
+  assert.equal(
+    buildReportFilename("Distributed Solar Microgrids: 2026 Study!", "md"),
+    "briefly-understanding-report-distributed-solar-microgrids-2026-study.md"
+  );
+});
+
 

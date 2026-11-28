@@ -8,9 +8,10 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import type { DocumentAnalysis, Perspective } from '../types/workspace';
+import type { DocumentAnalysis, Perspective, QuizQuestionCount } from '../types/workspace';
 import { deriveDocumentTitle } from '../utils/history';
 import { isValidQuizItem } from '../utils/quiz';
+import { BrieflyLogoMark } from './BrieflyLogo';
 import { SmartStudyMode } from './SmartStudyMode';
 
 interface SmartStudyModePageProps {
@@ -21,8 +22,13 @@ interface SmartStudyModePageProps {
   analysis: DocumentAnalysis | null;
   isAnalyzing: boolean;
   analysisError: string | null;
+  selectedQuizCount: QuizQuestionCount;
+  isGeneratingQuiz: boolean;
+  quizError: string | null;
   historyCount: number;
   onGenerateAnalysis: () => void;
+  onSelectQuizCount: (count: QuizQuestionCount) => void;
+  onRetryQuiz: () => void;
   onGoToSummarizer: () => void;
   onGoToAnalysis: () => void;
   onGoToHistory: () => void;
@@ -40,8 +46,13 @@ export function SmartStudyModePage({
   analysis,
   isAnalyzing,
   analysisError,
+  selectedQuizCount,
+  isGeneratingQuiz,
+  quizError,
   historyCount,
   onGenerateAnalysis,
+  onSelectQuizCount,
+  onRetryQuiz,
   onGoToSummarizer,
   onGoToAnalysis,
   onGoToHistory,
@@ -142,11 +153,8 @@ export function SmartStudyModePage({
             aria-live="polite"
             className="briefly-fade-in rounded-xl border border-slate-200 bg-white p-6 sm:p-8 flex flex-col gap-6"
           >
-            <div className="flex items-center gap-3">
-              <Loader2
-                className="w-5 h-5 text-violet-700 shrink-0 animate-spin motion-reduce:animate-none"
-                aria-hidden="true"
-              />
+            <div className="flex items-center gap-3.5">
+              <BrieflyLogoMark size="md" processing />
               <div className="flex flex-col gap-0.5">
                 <h2 className="font-display text-base font-bold text-slate-900">
                   Building Smart Study Materials...
@@ -163,7 +171,7 @@ export function SmartStudyModePage({
               role="progressbar"
               aria-label="Generating study mode"
             >
-              <div className="w-2/5 h-full rounded-full bg-violet-700 animate-progress-sweep" />
+              <div className="w-2/5 h-full rounded-full animate-progress-sweep" />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-hidden="true">
@@ -223,9 +231,7 @@ export function SmartStudyModePage({
         {/* 3. EMPTY STATE */}
         {!isAnalyzing && !analysisError && !analysis && (
           <section className="briefly-fade-up rounded-xl border border-slate-200 bg-white p-8 sm:p-12 flex flex-col items-center text-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center">
-              <GraduationCap className="w-6 h-6" aria-hidden="true" />
-            </div>
+            <BrieflyLogoMark size="lg" animated />
 
             <div className="flex flex-col gap-1.5 max-w-lg">
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
@@ -288,7 +294,14 @@ export function SmartStudyModePage({
 
         {/* 4. POPULATED REAL STUDY MODE */}
         {!isAnalyzing && !analysisError && analysis && (
-          <SmartStudyMode study={analysis.study} />
+          <SmartStudyMode
+            study={analysis.study}
+            selectedQuizCount={selectedQuizCount}
+            isGeneratingQuiz={isGeneratingQuiz}
+            quizError={quizError}
+            onSelectQuizCount={onSelectQuizCount}
+            onRetryQuiz={onRetryQuiz}
+          />
         )}
       </div>
     </div>

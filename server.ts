@@ -12,8 +12,12 @@ export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 export const GROQ_TIMEOUT_MS = 45_000;
 
 export const MAX_INPUT_LENGTH = 50_000;
-export const DEFAULT_QUIZ_QUESTION_COUNT = 10;
+export const VALID_QUIZ_COUNTS = [10, 15, 20] as const;
+export type QuizQuestionCount = (typeof VALID_QUIZ_COUNTS)[number];
+export const DEFAULT_QUIZ_QUESTION_COUNT: QuizQuestionCount = 10;
 export const REQUIRED_QUIZ_OPTIONS = 4;
+const VALID_QUIZ_COUNT_SET = new Set<number>(VALID_QUIZ_COUNTS);
+const MAX_QUIZ_CONTINUATION_ATTEMPTS = 3;
 const VALID_LENGTHS = new Set<SummaryLength>(["short", "medium", "detailed"]);
 const VALID_PERSPECTIVES = new Set<Perspective>(["student", "researcher", "professional"]);
 
@@ -51,6 +55,18 @@ export interface InsightRecord {
   hasEvidence: boolean;
 }
 
+export interface GroundedFactRecord {
+  statement: string;
+  exactQuote: string;
+  hasEvidence: boolean;
+}
+
+export interface DocumentGroundingRecord {
+  supportedFacts: GroundedFactRecord[];
+  interpretations: string[];
+  informationGaps: string[];
+}
+
 export interface AnalysisRecord {
   topics: string[];
   insights: InsightRecord[];
@@ -68,7 +84,9 @@ export interface AnalysisRecord {
     };
     flashcards: Array<{ q: string; a: string }>;
     quiz: QuizRecord[];
+    quizMeta?: QuizMetadata;
   };
+  grounding: DocumentGroundingRecord;
 }
 
 export interface QuizRecord {
@@ -76,6 +94,14 @@ export interface QuizRecord {
   options: string[];
   correct: number;
   explanation: string;
+}
+
+export interface QuizMetadata {
+  requestedCount: QuizQuestionCount;
+  generatedCount: number;
+  isComplete: boolean;
+  insufficientSource: boolean;
+  notice: string | null;
 }
 
 export class GroqProviderError extends Error {
@@ -134,14 +160,19 @@ function mapGroqHttpStatusToError(status: number): GroqProviderError {
   );
 }
 
-function createRequestSignal(externalSignal?: AbortSignal): {
+function createRequestSignal(
+  externalSignal?: AbortSignal,
+  timeoutMs: number = GROQ_TIMEOUT_MS
+): {
   signal: AbortSignal;
   cleanup: () => void;
 } {
   const controller = new AbortController();
   const timer = setTimeout(() => {
-    controller.abort(new GroqProviderError(504, "TIMEOUT", "The AI request timed out. Please try again."));
-  }, GROQ_TIMEOUT_MS);
+    controller.abort(
+      new GroqProviderError(504, "TIMEOUT", "The AI request timed out. Please try again.")
+    );
+  }, timeoutMs);
 
   const onExternalAbort = () => {
     controller.abort(externalSignal?.reason);
@@ -283,6 +314,11 @@ export function getGroqClient(): GroqClientLike {
               }
             }
           }
+        } catch (err) {
+          if (combinedSignal.reason instanceof GroqProviderError) {
+            throw combinedSignal.reason;
+          }
+          throw err;
         } finally {
           cleanup();
           reader.releaseLock();
@@ -293,53 +329,73 @@ export function getGroqClient(): GroqClientLike {
     },
 
     async createJsonCompletion({ model, messages, signal }) {
-      const { signal: combinedSignal, cleanup } = createRequestSignal(signal);
-      try {
-        const response = await fetch(GROQ_API_URL, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model,
-            messages,
-            temperature: 0.2,
-            response_format: { type: "json_object" },
-            ...buildGroqModelOptions(model),
-          }),
-          signal: combinedSignal,
-        });
+      const maxAttempts = 2; // At most 1 bounded retry for transient 502/503 upstream failures
+      let lastError: unknown;
 
-        if (!response.ok) {
-          throw mapGroqHttpStatusToError(response.status);
-        }
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        const { signal: combinedSignal, cleanup } = createRequestSignal(signal);
+        try {
+          const response = await fetch(GROQ_API_URL, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model,
+              messages,
+              temperature: 0.2,
+              max_completion_tokens: 6144,
+              response_format: { type: "json_object" },
+              ...buildGroqModelOptions(model),
+            }),
+            signal: combinedSignal,
+          });
 
-        const payload = (await response.json()) as {
-          choices?: Array<{ message?: { content?: string | null } }>;
-        };
-        const content = payload.choices?.[0]?.message?.content;
-        if (typeof content !== "string" || !content.trim()) {
-          throw new GroqProviderError(
-            502,
-            "API_ERROR",
-            "The AI service returned an empty analysis response. Please try again."
-          );
-        }
+          if (!response.ok) {
+            const mapped = mapGroqHttpStatusToError(response.status);
+            const isTransientUpstream = response.status === 502 || response.status === 503;
+            if (isTransientUpstream && attempt < maxAttempts && !signal?.aborted) {
+              lastError = mapped;
+              continue;
+            }
+            throw mapped;
+          }
 
-        return content
-          .trim()
-          .replace(/^```(?:json)?\s*/i, "")
-          .replace(/\s*```$/i, "")
-          .trim();
-      } catch (err) {
-        if (combinedSignal.reason instanceof GroqProviderError) {
-          throw combinedSignal.reason;
+          const payload = (await response.json()) as {
+            choices?: Array<{ message?: { content?: string | null } }>;
+          };
+          const content = payload.choices?.[0]?.message?.content;
+          if (typeof content !== "string" || !content.trim()) {
+            throw new GroqProviderError(
+              502,
+              "API_ERROR",
+              "The AI service returned an empty analysis response. Please try again."
+            );
+          }
+
+          return content
+            .trim()
+            .replace(/^```(?:json)?\s*/i, "")
+            .replace(/\s*```$/i, "")
+            .trim();
+        } catch (err) {
+          if (combinedSignal.reason instanceof GroqProviderError) {
+            throw combinedSignal.reason;
+          }
+          if (err instanceof GroqProviderError || signal?.aborted) {
+            throw err;
+          }
+          lastError = err;
+          if (attempt >= maxAttempts) {
+            throw err;
+          }
+        } finally {
+          cleanup();
         }
-        throw err;
-      } finally {
-        cleanup();
       }
+
+      throw lastError ?? new GroqProviderError(502, "API_ERROR", "The AI service returned an unexpected error.");
     },
   };
 }
@@ -494,6 +550,7 @@ export function validateAnalyzePayload(body: unknown):
       ok: true;
       text: string;
       perspective: Perspective;
+      quizCount: QuizQuestionCount;
     }
   | {
       ok: false;
@@ -552,10 +609,74 @@ export function validateAnalyzePayload(body: unknown):
     };
   }
 
+  const rawQuizCount =
+    record.quizCount === undefined ? DEFAULT_QUIZ_QUESTION_COUNT : record.quizCount;
+  if (
+    typeof rawQuizCount !== "number" ||
+    !Number.isInteger(rawQuizCount) ||
+    !VALID_QUIZ_COUNT_SET.has(rawQuizCount)
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      code: "VALIDATION_ERROR",
+      message: "Invalid quiz question count. Choose 10, 15, or 20 questions.",
+    };
+  }
+
   return {
     ok: true,
     text: sanitized,
     perspective: rawPerspective as Perspective,
+    quizCount: rawQuizCount as QuizQuestionCount,
+  };
+}
+
+export function validateQuizPayload(body: unknown):
+  | {
+      ok: true;
+      text: string;
+      perspective: Perspective;
+      count: QuizQuestionCount;
+    }
+  | {
+      ok: false;
+      status: number;
+      code: string;
+      message: string;
+    } {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return {
+      ok: false,
+      status: 400,
+      code: "VALIDATION_ERROR",
+      message: "Invalid request payload. Expected a JSON object.",
+    };
+  }
+
+  const record = body as Record<string, unknown>;
+  const countCandidate =
+    record.count !== undefined
+      ? record.count
+      : record.quizCount !== undefined
+        ? record.quizCount
+        : DEFAULT_QUIZ_QUESTION_COUNT;
+
+  const baseValidation = validateAnalyzePayload({
+    text: record.text,
+    perspective: record.perspective,
+    quizCount: countCandidate,
+  });
+
+  if (!baseValidation.ok) {
+    return baseValidation;
+  }
+
+  return {
+    ok: true,
+    text: baseValidation.text,
+    perspective: baseValidation.perspective,
+    count: baseValidation.quizCount,
   };
 }
 
@@ -618,7 +739,11 @@ function findMatchingQuoteInSource(sourceText: string, candidateQuote: string): 
   return "";
 }
 
-export function verifyAndNormalizeAnalysis(raw: unknown, sourceText: string): AnalysisRecord {
+export function verifyAndNormalizeAnalysis(
+  raw: unknown,
+  sourceText: string,
+  requestedQuizCount: QuizQuestionCount = DEFAULT_QUIZ_QUESTION_COUNT
+): AnalysisRecord {
   const data = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
 
   const topics = Array.isArray(data.topics)
@@ -687,7 +812,32 @@ export function verifyAndNormalizeAnalysis(raw: unknown, sourceText: string): An
         .filter((item) => item.q.length > 0 && item.a.length > 0)
     : [];
 
-  const quiz = normalizeAndValidateQuizItems(rawStudy.quiz, DEFAULT_QUIZ_QUESTION_COUNT);
+  const quizCandidates = extractQuizCandidates(rawStudy.quiz ?? rawStudy.questions ?? data.quiz);
+  const quiz = normalizeAndValidateQuizItems(quizCandidates, requestedQuizCount);
+
+  const rawGrounding = (
+    data.grounding && typeof data.grounding === "object" ? data.grounding : {}
+  ) as Record<string, unknown>;
+
+  const supportedFacts: GroundedFactRecord[] = Array.isArray(rawGrounding.supportedFacts)
+    ? rawGrounding.supportedFacts
+        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+        .map((item) => {
+          const statement = typeof item.statement === "string" ? item.statement.trim() : "";
+          const candidateQuote = typeof item.exactQuote === "string" ? item.exactQuote : "";
+          const verifiedQuote = findMatchingQuoteInSource(sourceText, candidateQuote);
+          return {
+            statement,
+            exactQuote: verifiedQuote,
+            hasEvidence: verifiedQuote.length > 0,
+          };
+        })
+        .filter((item) => item.statement.length > 0)
+        .slice(0, 6)
+    : [];
+
+  const interpretations = cleanList(rawGrounding.interpretations).slice(0, 5);
+  const informationGaps = cleanList(rawGrounding.informationGaps).slice(0, 5);
 
   return {
     topics,
@@ -712,6 +862,12 @@ export function verifyAndNormalizeAnalysis(raw: unknown, sourceText: string): An
       },
       flashcards,
       quiz,
+      quizMeta: buildQuizMetadata(requestedQuizCount, quiz.length, false),
+    },
+    grounding: {
+      supportedFacts,
+      interpretations,
+      informationGaps,
     },
   };
 }
@@ -800,23 +956,100 @@ function isNearDuplicateQuestion(candidate: string, existingQuestions: string[])
   return false;
 }
 
+export function extractQuizCandidates(payload: unknown): unknown[] {
+  if (Array.isArray(payload)) return payload;
+  if (!payload || typeof payload !== "object") return [];
+  const obj = payload as Record<string, unknown>;
+  if (Array.isArray(obj.quiz)) return obj.quiz;
+  if (Array.isArray(obj.questions)) return obj.questions;
+  if (obj.study && typeof obj.study === "object") {
+    const study = obj.study as Record<string, unknown>;
+    if (Array.isArray(study.quiz)) return study.quiz;
+    if (Array.isArray(study.questions)) return study.questions;
+  }
+  return [];
+}
+
+function parseCorrectIndex(record: Record<string, unknown>): number {
+  const raw =
+    record.correct !== undefined
+      ? record.correct
+      : record.correctAnswerIndex !== undefined
+        ? record.correctAnswerIndex
+        : record.correctIndex !== undefined
+          ? record.correctIndex
+          : record.answerIndex;
+
+  if (typeof raw === "number" && Number.isInteger(raw)) {
+    return raw;
+  }
+  return -1;
+}
+
+export function buildQuizMetadata(
+  requestedCount: QuizQuestionCount,
+  generatedCount: number,
+  insufficientSource: boolean,
+  customNotice?: string | null
+): QuizMetadata {
+  const isComplete = generatedCount >= requestedCount;
+  let notice: string | null = customNotice ?? null;
+
+  if (!isComplete && !notice) {
+    if (generatedCount === 0) {
+      notice = `The source text does not contain enough distinct factual information to generate a ${requestedCount}-question quiz without inventing facts. Provide a longer or more detailed document and try again.`;
+    } else if (insufficientSource) {
+      notice = `Your source text only had enough distinct factual details to generate ${generatedCount} of the ${requestedCount} requested questions without inventing facts. Add more source material or choose a smaller question count.`;
+    } else {
+      notice = `Generated ${generatedCount} of ${requestedCount} requested questions grounded in your source text. You can retry or select a smaller question count.`;
+    }
+  }
+
+  return {
+    requestedCount,
+    generatedCount,
+    isComplete,
+    insufficientSource: !isComplete && insufficientSource,
+    notice,
+  };
+}
+
 export function normalizeAndValidateQuizItems(
   rawQuiz: unknown,
   maxQuestions: number = DEFAULT_QUIZ_QUESTION_COUNT
 ): QuizRecord[] {
-  if (!Array.isArray(rawQuiz)) return [];
+  const candidates = extractQuizCandidates(rawQuiz);
+  if (candidates.length === 0) return [];
 
   const accepted: QuizRecord[] = [];
   const acceptedQuestions: string[] = [];
 
-  for (const item of rawQuiz) {
+  for (const item of candidates) {
     if (accepted.length >= maxQuestions) break;
     if (!item || typeof item !== "object") continue;
 
     const record = item as Record<string, unknown>;
-    const q = typeof record.q === "string" ? record.q.trim() : "";
-    const explanation = typeof record.explanation === "string" ? record.explanation.trim() : "";
-    const rawOptions = Array.isArray(record.options) ? record.options : [];
+    const rawQuestion =
+      typeof record.q === "string"
+        ? record.q
+        : typeof record.question === "string"
+          ? record.question
+          : "";
+    const q = rawQuestion.trim();
+
+    const rawExplanation =
+      typeof record.explanation === "string"
+        ? record.explanation
+        : typeof record.rationale === "string"
+          ? record.rationale
+          : "";
+    const explanation = rawExplanation.trim();
+
+    const rawOptions = Array.isArray(record.options)
+      ? record.options
+      : Array.isArray(record.choices)
+        ? record.choices
+        : [];
     const options = rawOptions
       .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
       .map((v) => v.trim());
@@ -828,8 +1061,7 @@ export function normalizeAndValidateQuizItems(
     const uniqueOptionKeys = new Set(options.map((opt) => opt.toLowerCase()));
     if (uniqueOptionKeys.size !== REQUIRED_QUIZ_OPTIONS) continue;
 
-    const correct =
-      typeof record.correct === "number" && Number.isInteger(record.correct) ? record.correct : -1;
+    const correct = parseCorrectIndex(record);
     if (correct < 0 || correct >= REQUIRED_QUIZ_OPTIONS) continue;
 
     if (isNearDuplicateQuestion(q, acceptedQuestions)) continue;
@@ -907,7 +1139,8 @@ export function buildSummarySystemInstruction(
   ].join(" ");
 }
 
-const ANALYZE_SYSTEM_INSTRUCTION = `You are Briefly AI's document intelligence engine.
+function buildAnalyzeSystemInstruction(quizCount: QuizQuestionCount): string {
+  return `You are Briefly AI's document intelligence engine.
 Extract structured intelligence strictly grounded in the provided source text and return a single valid JSON object matching this exact schema:
 {
   "topics": ["string (1-3 concise topic labels, 1-3 words each)"],
@@ -931,44 +1164,191 @@ Extract structured intelligence strictly grounded in the provided source text an
       "rightTitle": "short section title (e.g. Key Evidence)",
       "rightItems": [{ "term": "short term", "detail": "concise explanation from text" }]
     },
-    "flashcards": [{ "q": "question grounded in text", "a": "concise accurate answer from text" }],
+    "flashcards": [
+      { "q": "question 1 grounded in text", "a": "concise accurate answer 1 from text" },
+      { "q": "question 2 grounded in text", "a": "concise accurate answer 2 from text" }
+    ],
     "quiz": [
       {
-        "q": "multiple-choice question grounded in the source text",
-        "options": ["distinct option 0", "distinct option 1", "distinct option 2", "distinct option 3"],
-        "correct": 0,
-        "explanation": "brief explanation citing the source text"
+        "q": "Question 1 grounded in a specific fact from the source text",
+        "options": ["distinct option A", "distinct option B", "distinct option C", "distinct option D"],
+        "correct": 1,
+        "explanation": "brief source-grounded explanation"
+      },
+      {
+        "q": "Question 2 testing a completely different concept from the source text",
+        "options": ["distinct option A", "distinct option B", "distinct option C", "distinct option D"],
+        "correct": 2,
+        "explanation": "brief source-grounded explanation"
       }
     ]
+  },
+  "grounding": {
+    "supportedFacts": [
+      {
+        "statement": "concise factual claim explicitly stated in the document",
+        "exactQuote": "exact verbatim sentence or clause copied character-for-character from the source text"
+      }
+    ],
+    "interpretations": ["concise AI-generated synthesis or implication clearly derived from, but not verbatim in, the source"],
+    "informationGaps": ["specific detail, metric, timeframe, or question NOT established by the source text"]
   }
 }
-Rules:
+CRITICAL Rules:
 - Never fabricate facts, statistics, or quotes.
-- Every "exactQuote" must be copied character-for-character from the source text (or "" if no verbatim match exists).
-- Generate ${DEFAULT_QUIZ_QUESTION_COUNT} distinct multiple-choice questions in "quiz" covering different important concepts, facts, mechanisms, metrics, or implications from the source text (never repeat or paraphrase the same question).
-- Every quiz item MUST have: a clear "q", exactly 4 distinct non-empty strings in "options", a 0-based integer "correct" index (0, 1, 2, or 3) pointing to the single factually accurate option (vary correct indices across questions), and a concise source-grounded "explanation".
+- Every "exactQuote" in "insights" and "grounding.supportedFacts" must be copied character-for-character from the source text (or "" if no verbatim match exists).
+- Clearly separate verbatim source facts ("grounding.supportedFacts"), AI synthesis ("grounding.interpretations"), and missing/unestablished context ("grounding.informationGaps").
+- Generate ${quizCount} distinct multiple-choice questions in "quiz" covering different important concepts, facts, mechanisms, metrics, causes, or implications from the source text. Do NOT stop at 1 question and NEVER repeat or closely paraphrase a question.
+- Every quiz item MUST have: a clear "q", exactly 4 distinct non-empty strings in "options", a 0-based integer "correct" index (0, 1, 2, or 3) pointing to the single factually accurate option (vary correct indices across 0, 1, 2, and 3), and a concise source-grounded "explanation".
 - Every quiz question and answer must be strictly supported by the provided source text.
 - Return valid JSON only with no markdown code fences or commentary.`;
+}
 
-const QUIZ_TOPUP_SYSTEM_INSTRUCTION = `You are Briefly AI's quiz generation engine.
-Generate additional source-grounded multiple-choice questions and return a single valid JSON object matching this exact schema:
+function buildQuizGenerationSystemInstruction(targetCount: number): string {
+  return `You are Briefly AI's dedicated multiple-choice quiz generation engine.
+Generate EXACTLY ${targetCount} distinct, non-duplicate multiple-choice questions strictly grounded in the provided source text and return a single valid JSON object matching this exact schema:
 {
   "quiz": [
     {
-      "q": "clear question grounded strictly in the source text",
-      "options": ["distinct option 0", "distinct option 1", "distinct option 2", "distinct option 3"],
+      "q": "Question 1 testing concept A from the source text",
+      "options": ["distinct option A", "distinct option B", "distinct option C", "distinct option D"],
       "correct": 0,
       "explanation": "brief explanation citing the source text"
+    },
+    {
+      "q": "Question 2 testing concept B from the source text",
+      "options": ["distinct option A", "distinct option B", "distinct option C", "distinct option D"],
+      "correct": 2,
+      "explanation": "brief explanation citing the source text"
     }
-  ]
+  ],
+  "insufficientSource": false,
+  "reason": ""
 }
-Rules:
-- Every question must test a DIFFERENT important concept, fact, metric, cause, or implication from the source text than the existing questions listed by the user.
-- Never duplicate or closely paraphrase any existing question.
-- Every item MUST have exactly 4 distinct non-empty strings in "options", exactly one factually accurate option indicated by integer "correct" (0, 1, 2, or 3), and a concise "explanation".
+CRITICAL Rules:
+- You MUST output an array of ${targetCount} distinct questions unless the source text genuinely lacks enough distinct factual details to create ${targetCount} meaningful questions without inventing facts.
+- If the source text does NOT contain enough distinct information for ${targetCount} grounded questions, set "insufficientSource": true, explain briefly in "reason", and return only the genuinely supported questions. Never invent facts not in the source text.
+- Each question must test a DIFFERENT concept, fact, metric, mechanism, comparison, cause, or implication from the source text. Never repeat or closely paraphrase any question already listed by the user or earlier in your array.
+- Every item MUST have: a clear "q", exactly 4 distinct non-empty strings in "options", a 0-based integer "correct" index (0, 1, 2, or 3) pointing to the single factually accurate option, and a concise source-grounded "explanation".
 - Vary the "correct" index across 0, 1, 2, and 3.
-- Stay strictly faithful to the provided source text; never invent facts.
 - Return valid JSON only with no markdown code fences or commentary.`;
+}
+
+async function completeQuizQuestions(params: {
+  ai: GroqClientLike;
+  sourceText: string;
+  perspective: Perspective;
+  requestedCount: QuizQuestionCount;
+  initialQuiz: QuizRecord[];
+  signal: AbortSignal;
+  maxAttempts?: number;
+}): Promise<{ quiz: QuizRecord[]; quizMeta: QuizMetadata }> {
+  const { ai, sourceText, perspective, requestedCount, signal } = params;
+  const maxAttempts = params.maxAttempts ?? MAX_QUIZ_CONTINUATION_ATTEMPTS;
+
+  let collected = normalizeAndValidateQuizItems(params.initialQuiz, requestedCount);
+  let aiFlaggedInsufficient = false;
+  let customReason: string | null = null;
+
+  // For ultra-short snippets (<120 chars), do not force continuation passes that would encourage fabrication
+  if (sourceText.length < 120 && collected.length < requestedCount) {
+    return {
+      quiz: collected,
+      quizMeta: buildQuizMetadata(requestedCount, collected.length, true),
+    };
+  }
+
+  let attempts = 0;
+  while (collected.length < requestedCount && attempts < maxAttempts && !signal.aborted) {
+    attempts += 1;
+    const missingCount = requestedCount - collected.length;
+    const existingList = collected
+      .map((item, idx) => `${idx + 1}. ${item.q}`)
+      .join("\n");
+
+    let rawResponse: string;
+    try {
+      rawResponse = await ai.createJsonCompletion({
+        model: getGroqModel(),
+        messages: [
+          {
+            role: "system",
+            content: buildQuizGenerationSystemInstruction(missingCount),
+          },
+          {
+            role: "user",
+            content: [
+              `Generate ${missingCount} distinct multiple-choice quiz questions grounded strictly in the following source text for a ${perspective} reader.`,
+              `Return a JSON object whose "quiz" array contains ${missingCount} valid questions (4 distinct options each, integer "correct" 0-3, concise "explanation").`,
+              existingList
+                ? `Do NOT repeat, overlap, or closely paraphrase any of these ${collected.length} already-generated questions:\n${existingList}`
+                : "",
+              `Source text:\n${sourceText}`,
+            ]
+              .filter(Boolean)
+              .join("\n\n"),
+          },
+        ],
+        signal,
+      });
+    } catch (err) {
+      // If we already have validated questions from earlier passes, preserve them gracefully;
+      // if nothing has been generated yet, surface the provider error.
+      if (collected.length === 0) {
+        throw err;
+      }
+      break;
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawResponse);
+    } catch {
+      if (collected.length === 0 && attempts >= maxAttempts) {
+        throw new GroqProviderError(
+          502,
+          "API_ERROR",
+          "The AI service returned an unreadable quiz response. Please try again."
+        );
+      }
+      continue;
+    }
+
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const obj = parsed as Record<string, unknown>;
+      if (obj.insufficientSource === true) {
+        aiFlaggedInsufficient = true;
+        if (typeof obj.reason === "string" && obj.reason.trim()) {
+          customReason = obj.reason.trim();
+        }
+      }
+    }
+
+    const candidates = extractQuizCandidates(parsed);
+    const beforeCount = collected.length;
+    collected = normalizeAndValidateQuizItems([...collected, ...candidates], requestedCount);
+    const addedCount = collected.length - beforeCount;
+
+    if (aiFlaggedInsufficient) {
+      break;
+    }
+    if (addedCount === 0 && attempts >= 2) {
+      aiFlaggedInsufficient = true;
+      break;
+    }
+  }
+
+  const insufficient =
+    collected.length < requestedCount && (aiFlaggedInsufficient || attempts >= maxAttempts);
+  const quizMeta = buildQuizMetadata(
+    requestedCount,
+    collected.length,
+    insufficient,
+    collected.length < requestedCount ? customReason : null
+  );
+
+  return { quiz: collected, quizMeta };
+}
 
 export interface CreateAppOptions {
   aiClientFactory?: () => GroqClientLike;
@@ -977,6 +1357,7 @@ export interface CreateAppOptions {
 
 export function createApiApp(options: CreateAppOptions = {}) {
   const app = express();
+  app.disable("x-powered-by");
   app.set("trust proxy", 1);
   const resolveAiClient = options.aiClientFactory ?? getGroqClient;
   const rateLimiter = createRateLimiter(
@@ -986,7 +1367,17 @@ export function createApiApp(options: CreateAppOptions = {}) {
   app.use("/api", (_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Pragma", "no-cache");
     next();
+  });
+
+  app.get("/api/health", (_req, res) => {
+    res.json({
+      status: "ok",
+      groqConfigured: Boolean(process.env.GROQ_API_KEY?.trim()),
+      model: getGroqModel(),
+    });
   });
 
   app.use(express.json({ limit: "512kb" }));
@@ -1081,7 +1472,16 @@ export function createApiApp(options: CreateAppOptions = {}) {
       }
 
       if (!clientDisconnected) {
-        sendEvent({ type: "done", fullText });
+        if (!fullText.trim()) {
+          sendEvent({
+            type: "error",
+            status: 502,
+            code: "API_ERROR",
+            message: "The AI service returned an empty summary stream. Please try again.",
+          });
+        } else {
+          sendEvent({ type: "done", fullText });
+        }
         res.end();
       }
     } catch (err) {
@@ -1124,11 +1524,11 @@ export function createApiApp(options: CreateAppOptions = {}) {
         messages: [
           {
             role: "system",
-            content: ANALYZE_SYSTEM_INSTRUCTION,
+            content: buildAnalyzeSystemInstruction(validation.quizCount),
           },
           {
             role: "user",
-            content: `Analyze the following source text for a ${validation.perspective} reader and extract structured intelligence strictly grounded in the text. Generate ${DEFAULT_QUIZ_QUESTION_COUNT} distinct, non-duplicate multiple-choice quiz questions (each with exactly 4 distinct options, 1 valid correct index 0-3, and a brief explanation) covering different concepts from the text.\n\nSource text:\n${validation.text}`,
+            content: `Analyze the following source text for a ${validation.perspective} reader and extract structured intelligence strictly grounded in the text. Generate ${validation.quizCount} distinct, non-duplicate multiple-choice quiz questions (each with exactly 4 distinct options, 1 valid correct index 0-3, and a brief explanation) covering different concepts from the text.\n\nSource text:\n${validation.text}`,
           },
         ],
         signal: abortController.signal,
@@ -1145,49 +1545,25 @@ export function createApiApp(options: CreateAppOptions = {}) {
         );
       }
 
-      const verified = verifyAndNormalizeAnalysis(parsed, validation.text);
+      const verified = verifyAndNormalizeAnalysis(parsed, validation.text, validation.quizCount);
 
-      // If the primary pass returned fewer than DEFAULT_QUIZ_QUESTION_COUNT valid distinct questions
-      // for a substantive source text, perform at most one graceful top-up pass to complete the quiz.
-      const missingQuizCount = DEFAULT_QUIZ_QUESTION_COUNT - verified.study.quiz.length;
-      if (missingQuizCount > 0 && validation.text.length >= 120 && !abortController.signal.aborted) {
-        try {
-          const existingList = verified.study.quiz
-            .map((item, idx) => `${idx + 1}. ${item.q}`)
-            .join("\n");
-          const topUpRaw = await ai.createJsonCompletion({
-            model: getGroqModel(),
-            messages: [
-              {
-                role: "system",
-                content: QUIZ_TOPUP_SYSTEM_INSTRUCTION,
-              },
-              {
-                role: "user",
-                content: [
-                  `Generate ${missingQuizCount} additional distinct multiple-choice quiz questions grounded strictly in the following source text for a ${validation.perspective} reader.`,
-                  existingList
-                    ? `Do NOT repeat or closely paraphrase any of these existing questions:\n${existingList}`
-                    : "",
-                  `Source text:\n${validation.text}`,
-                ]
-                  .filter(Boolean)
-                  .join("\n\n"),
-              },
-            ],
-            signal: abortController.signal,
-          });
-
-          const topUpParsed = JSON.parse(topUpRaw) as { quiz?: unknown };
-          if (topUpParsed && Array.isArray(topUpParsed.quiz)) {
-            verified.study.quiz = normalizeAndValidateQuizItems(
-              [...verified.study.quiz, ...topUpParsed.quiz],
-              DEFAULT_QUIZ_QUESTION_COUNT
-            );
-          }
-        } catch {
-          // Gracefully preserve already-validated quiz questions from the primary pass
-        }
+      if (verified.study.quiz.length < validation.quizCount && !abortController.signal.aborted) {
+        const completed = await completeQuizQuestions({
+          ai,
+          sourceText: validation.text,
+          perspective: validation.perspective,
+          requestedCount: validation.quizCount,
+          initialQuiz: verified.study.quiz,
+          signal: abortController.signal,
+        });
+        verified.study.quiz = completed.quiz;
+        verified.study.quizMeta = completed.quizMeta;
+      } else {
+        verified.study.quizMeta = buildQuizMetadata(
+          validation.quizCount,
+          verified.study.quiz.length,
+          false
+        );
       }
 
       res.json(verified);
@@ -1199,6 +1575,52 @@ export function createApiApp(options: CreateAppOptions = {}) {
         message: parsed.message,
       });
     }
+  });
+
+  app.post("/api/quiz", rateLimiter, async (req, res) => {
+    const validation = validateQuizPayload(req.body);
+    if (!validation.ok) {
+      res.status(validation.status).json({
+        code: validation.code,
+        message: validation.message,
+      });
+      return;
+    }
+
+    const abortController = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) {
+        abortController.abort();
+      }
+    });
+
+    try {
+      const ai = resolveAiClient();
+      const result = await completeQuizQuestions({
+        ai,
+        sourceText: validation.text,
+        perspective: validation.perspective,
+        requestedCount: validation.count,
+        initialQuiz: [],
+        signal: abortController.signal,
+      });
+
+      res.json(result);
+    } catch (err) {
+      if (res.writableEnded) return;
+      const parsed = parseApiError(err);
+      res.status(parsed.status).json({
+        code: parsed.code,
+        message: parsed.message,
+      });
+    }
+  });
+
+  app.use("/api", (_req, res) => {
+    res.status(404).json({
+      code: "NOT_FOUND",
+      message: "Requested API endpoint does not exist.",
+    });
   });
 
   return app;

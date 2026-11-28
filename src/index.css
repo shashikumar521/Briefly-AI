@@ -76,7 +76,7 @@
   bottom: -4px;
   height: 2px;
   border-radius: 9999px;
-  background-color: var(--color-violet-700);
+  background: linear-gradient(90deg, #5b21b6 0%, #7c3aed 58%, #0284c7 100%);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform var(--duration-fast) var(--ease-briefly);
@@ -86,6 +86,146 @@
 .briefly-nav-link:focus-visible::after,
 .briefly-nav-link[data-active="true"]::after {
   transform: scaleX(1);
+}
+
+/* Official Logo Animations (Restrained, Zero Distortion/Rotation/Wobble) */
+@keyframes brieflyLogoEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.briefly-logo-enter {
+  animation: brieflyLogoEnter 420ms var(--ease-briefly) both;
+}
+
+.briefly-logo-hover {
+  transition:
+    transform var(--duration-fast) var(--ease-briefly),
+    filter var(--duration-base) ease-out;
+}
+
+@media (hover: hover) {
+  .group:hover .briefly-logo-hover,
+  .briefly-logo-hover:hover {
+    transform: scale(1.035);
+    filter: drop-shadow(0 4px 12px rgba(109, 40, 217, 0.22));
+  }
+}
+
+@keyframes brieflyLogoAura {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.44;
+    transform: scale(1.04);
+  }
+}
+
+.briefly-logo-aura {
+  background: radial-gradient(
+    circle at 68% 46%,
+    rgba(56, 189, 248, 0.26) 0%,
+    rgba(124, 58, 237, 0.2) 48%,
+    transparent 74%
+  );
+  animation: brieflyLogoAura 5.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.briefly-logo-hero-glow {
+  background: radial-gradient(
+    circle at 60% 48%,
+    rgba(56, 189, 248, 0.22) 0%,
+    rgba(124, 58, 237, 0.18) 48%,
+    transparent 75%
+  );
+  animation: brieflyLogoAura 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes brieflyBoltPulse {
+  0%,
+  100% {
+    opacity: 0.16;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.08);
+  }
+}
+
+.briefly-bolt-pulse {
+  background: radial-gradient(
+    circle,
+    rgba(56, 189, 248, 0.45) 0%,
+    rgba(124, 58, 237, 0.28) 52%,
+    transparent 75%
+  );
+  animation: brieflyBoltPulse 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes brieflyLogoProcessingRing {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.1);
+  }
+}
+
+.briefly-logo-processing-ring {
+  background: radial-gradient(
+    circle at 65% 45%,
+    rgba(56, 189, 248, 0.42) 0%,
+    rgba(109, 40, 217, 0.3) 55%,
+    transparent 78%
+  );
+  animation: brieflyLogoProcessingRing 1.9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes brieflyLogoProcessingImg {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35));
+  }
+}
+
+.briefly-logo-processing-img {
+  animation: brieflyLogoProcessingImg 1.9s ease-in-out infinite;
+}
+
+/* Smooth Question & Panel Slide-Fade Transition */
+@keyframes brieflySlideIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(8px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.briefly-question-enter {
+  animation: brieflySlideIn 240ms var(--ease-briefly) both;
 }
 
 /* Subtle Button Press & Hover Feedback */
@@ -266,7 +406,7 @@
   transform: rotateY(180deg);
 }
 
-/* Progress Sweep & Caret */
+/* Progress Sweep (Logo-Inspired Violet to Electric-Blue Energy) & Caret */
 @keyframes progressSweep {
   0% {
     transform: translateX(-100%);
@@ -277,6 +417,7 @@
 }
 
 .animate-progress-sweep {
+  background: linear-gradient(90deg, #5b21b6 0%, #7c3aed 55%, #38bdf8 100%);
   animation: progressSweep 1.35s var(--ease-briefly) infinite;
 }
 
@@ -335,6 +476,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .briefly-nav-enter,
+  .briefly-logo-enter,
+  .briefly-logo-aura,
+  .briefly-logo-hero-glow,
+  .briefly-bolt-pulse,
+  .briefly-logo-processing-ring,
+  .briefly-logo-processing-img,
+  .briefly-question-enter,
   .briefly-fade-up,
   .briefly-fade-in,
   .briefly-pop-in,
@@ -354,12 +502,15 @@
   }
 
   .briefly-nav-link::after,
+  .briefly-logo-hover,
   .briefly-btn-press,
   .briefly-card-hover,
   .briefly-flashcard-inner {
     transition: none !important;
   }
 
+  .briefly-logo-hover:hover,
+  .group:hover .briefly-logo-hover,
   .briefly-btn-press:not(:disabled):active,
   .briefly-card-hover:hover {
     transform: none !important;

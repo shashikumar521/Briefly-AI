@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
   ListChecks,
   Loader2,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   Tag,
 } from 'lucide-react';
@@ -19,10 +20,14 @@ import type { DocumentAnalysis, Perspective, SummaryLength } from '../types/work
 import { deriveDocumentTitle } from '../utils/history';
 import { useAnimatedNumber } from '../utils/motion';
 import { ActionableIntelligence } from './ActionableIntelligence';
+import { BrieflyLogoMark } from './BrieflyLogo';
 import { InsightTrace } from './InsightTrace';
+import { UnderstandingReportPanel } from './UnderstandingReportPanel';
 
 interface AnalysisResultsPageProps {
   sourceText: string;
+  summaryParagraphs: string[];
+  summaryMeta: string;
   perspective: Perspective;
   summaryLength: SummaryLength;
   wordsCount: number;
@@ -45,6 +50,8 @@ function capitalize(value: string): string {
 
 export function AnalysisResultsPage({
   sourceText,
+  summaryParagraphs,
+  summaryMeta,
   perspective,
   summaryLength,
   wordsCount,
@@ -60,6 +67,7 @@ export function AnalysisResultsPage({
   onGoToHistory,
   onCopiedAction,
 }: AnalysisResultsPageProps) {
+  const [viewMode, setViewMode] = useState<'overview' | 'report'>('overview');
   const hasSourceText = sourceText.trim().length > 0;
   const animatedWords = useAnimatedNumber(wordsCount, 300, true);
   const animatedChars = useAnimatedNumber(charsCount, 300, true);
@@ -167,11 +175,8 @@ export function AnalysisResultsPage({
             aria-live="polite"
             className="briefly-fade-in rounded-xl border border-slate-200 bg-white p-6 sm:p-8 flex flex-col gap-6"
           >
-            <div className="flex items-center gap-3">
-              <Loader2
-                className="w-5 h-5 text-violet-700 shrink-0 animate-spin motion-reduce:animate-none"
-                aria-hidden="true"
-              />
+            <div className="flex items-center gap-3.5">
+              <BrieflyLogoMark size="md" processing />
               <div className="flex flex-col gap-0.5">
                 <h2 className="font-display text-base font-bold text-slate-900">
                   Generating Analysis Results...
@@ -188,7 +193,7 @@ export function AnalysisResultsPage({
               role="progressbar"
               aria-label="Analysis in progress"
             >
-              <div className="w-2/5 h-full rounded-full bg-violet-700 animate-progress-sweep" />
+              <div className="w-2/5 h-full rounded-full animate-progress-sweep" />
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-hidden="true">
@@ -268,9 +273,7 @@ export function AnalysisResultsPage({
         {/* 3. EMPTY STATE (NO ANALYSIS GENERATED YET) */}
         {!isAnalyzing && !analysisError && !analysis && (
           <section className="briefly-fade-up rounded-xl border border-slate-200 bg-white p-8 sm:p-12 flex flex-col items-center text-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-violet-50 border border-violet-200/80 text-violet-700 flex items-center justify-center">
-              <FileSearch className="w-6 h-6" aria-hidden="true" />
-            </div>
+            <BrieflyLogoMark size="lg" animated />
 
             <div className="flex flex-col gap-1.5 max-w-lg">
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
@@ -334,151 +337,208 @@ export function AnalysisResultsPage({
         {/* 4. POPULATED REAL ANALYSIS RESULTS */}
         {!isAnalyzing && !analysisError && analysis && (
           <>
-            {/* SECTION A: KEY TOPICS & DOCUMENT METRICS */}
-            <section aria-labelledby="analysis-topics-heading" className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <h2
-                  id="analysis-topics-heading"
-                  className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900"
+            {/* Mode Switcher: Analysis Overview vs Source-Grounded Understanding Report */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                className="inline-flex items-center p-1 rounded-lg bg-slate-200/70"
+                role="tablist"
+                aria-label="Analysis results view"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'overview'}
+                  onClick={() => setViewMode('overview')}
+                  className={`briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                    viewMode === 'overview'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  Key Topics &amp; Document Overview
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600">
-                  Core subject areas and reading metrics derived from your source text.
-                </p>
+                  <FileSearch className="w-4 h-4 text-violet-700" aria-hidden="true" />
+                  <span>Analysis Overview</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'report'}
+                  onClick={() => setViewMode('report')}
+                  className={`briefly-btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                    viewMode === 'report'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <ShieldCheck className="w-4 h-4 text-violet-700" aria-hidden="true" />
+                  <span>Understanding Report</span>
+                </button>
               </div>
+            </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
-                <article
-                  style={stagger(0)}
-                  className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-500">Word Count</span>
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
-                      <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
-                    </span>
-                  </div>
-                  <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-                    {animatedWords.toLocaleString()}
-                  </p>
-                </article>
-
-                <article
-                  style={stagger(1)}
-                  className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-500">Character Count</span>
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
-                      <Hash className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
-                    </span>
-                  </div>
-                  <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-                    {animatedChars.toLocaleString()}
-                  </p>
-                </article>
-
-                <article
-                  style={stagger(2)}
-                  className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-500">Reading Time</span>
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
-                      <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
-                    </span>
-                  </div>
-                  <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-                    {animatedMinutes} {animatedMinutes === 1 ? 'min' : 'mins'}
-                  </p>
-                </article>
-
-                <article
-                  style={stagger(3)}
-                  className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-500">Key Topics</span>
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
-                      <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
-                    </span>
-                  </div>
-                  {analysis.topics.length === 0 ? (
-                    <p className="text-xs sm:text-sm font-medium text-slate-500">
-                      No topics extracted
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs sm:text-sm font-semibold text-slate-900 leading-snug">
-                      {analysis.topics.map((topic, idx) => (
-                        <span
-                          key={`${topic}-${idx}`}
-                          className="inline-flex items-center gap-1.5"
-                        >
-                          {idx > 0 && (
-                            <span className="text-slate-300 font-normal" aria-hidden="true">
-                              ·
-                            </span>
-                          )}
-                          <span className={idx === 0 ? 'text-violet-700' : 'text-slate-900'}>
-                            {topic}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </article>
+            {viewMode === 'report' ? (
+              <div key="report-view" className="briefly-fade-in">
+                <UnderstandingReportPanel
+                  sourceText={sourceText}
+                  summaryParagraphs={summaryParagraphs}
+                  summaryMeta={summaryMeta}
+                  perspective={perspective}
+                  summaryLength={summaryLength}
+                  wordsCount={wordsCount}
+                  readingMinutes={readingMinutes}
+                  analysis={analysis}
+                  onGoToStudyMode={onGoToStudyMode}
+                  onCopiedAction={onCopiedAction}
+                />
               </div>
-            </section>
-
-            {/* SECTION B: INSIGHT TRACE */}
-            <section
-              aria-labelledby="analysis-insight-trace-heading"
-              className="flex flex-col gap-4 pt-6 border-t border-slate-200/80"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <FileSearch className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
+            ) : (
+              <div key="overview-view" className="briefly-fade-in flex flex-col gap-8">
+                {/* SECTION A: KEY TOPICS & DOCUMENT METRICS */}
+                <section aria-labelledby="analysis-topics-heading" className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-1">
                     <h2
-                      id="analysis-insight-trace-heading"
+                      id="analysis-topics-heading"
                       className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900"
                     >
-                      Insight Trace
+                      Key Topics &amp; Document Overview
                     </h2>
+                    <p className="text-xs sm:text-sm text-slate-600">
+                      Core subject areas and reading metrics derived from your source text.
+                    </p>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-600">
-                    Evidence-backed findings linked directly to verbatim passages in your source
-                    document.
-                  </p>
-                </div>
+
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
+                    <article
+                      style={stagger(0)}
+                      className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-500">Word Count</span>
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
+                          <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+                        </span>
+                      </div>
+                      <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
+                        {animatedWords.toLocaleString()}
+                      </p>
+                    </article>
+
+                    <article
+                      style={stagger(1)}
+                      className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-500">Character Count</span>
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
+                          <Hash className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+                        </span>
+                      </div>
+                      <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
+                        {animatedChars.toLocaleString()}
+                      </p>
+                    </article>
+
+                    <article
+                      style={stagger(2)}
+                      className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-500">Reading Time</span>
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
+                          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+                        </span>
+                      </div>
+                      <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
+                        {animatedMinutes} {animatedMinutes === 1 ? 'min' : 'mins'}
+                      </p>
+                    </article>
+
+                    <article
+                      style={stagger(3)}
+                      className="briefly-fade-up rounded-xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col justify-between gap-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-500">Key Topics</span>
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
+                          <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+                        </span>
+                      </div>
+                      {analysis.topics.length === 0 ? (
+                        <p className="text-xs sm:text-sm font-medium text-slate-500">
+                          No topics extracted
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs sm:text-sm font-semibold text-slate-900 leading-snug">
+                          {analysis.topics.map((topic, idx) => (
+                            <span
+                              key={`${topic}-${idx}`}
+                              className="inline-flex items-center gap-1.5"
+                            >
+                              {idx > 0 && (
+                                <span className="text-slate-300 font-normal" aria-hidden="true">
+                                  ·
+                                </span>
+                              )}
+                              <span className={idx === 0 ? 'text-violet-700' : 'text-slate-900'}>
+                                {topic}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </article>
+                  </div>
+                </section>
+
+                {/* SECTION B: INSIGHT TRACE */}
+                <section
+                  aria-labelledby="analysis-insight-trace-heading"
+                  className="flex flex-col gap-4 pt-6 border-t border-slate-200/80"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <FileSearch className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
+                        <h2
+                          id="analysis-insight-trace-heading"
+                          className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900"
+                        >
+                          Insight Trace
+                        </h2>
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-600">
+                        Evidence-backed findings linked directly to verbatim passages in your source
+                        document.
+                      </p>
+                    </div>
+                  </div>
+
+                  <InsightTrace insights={analysis.insights} sourceText={analysis.sourceText} />
+                </section>
+
+                {/* SECTION C: ACTIONABLE INTELLIGENCE */}
+                <section
+                  aria-labelledby="analysis-actionable-heading"
+                  className="flex flex-col gap-4 pt-6 border-t border-slate-200/80"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <ListChecks className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
+                      <h2
+                        id="analysis-actionable-heading"
+                        className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900"
+                      >
+                        Actionable Intelligence
+                      </h2>
+                    </div>
+                  </div>
+
+                  <ActionableIntelligence
+                    actions={analysis.actions}
+                    onCopied={onCopiedAction}
+                  />
+                </section>
               </div>
-
-              <InsightTrace insights={analysis.insights} sourceText={analysis.sourceText} />
-            </section>
-
-            {/* SECTION C: ACTIONABLE INTELLIGENCE */}
-            <section
-              aria-labelledby="analysis-actionable-heading"
-              className="flex flex-col gap-4 pt-6 border-t border-slate-200/80"
-            >
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <ListChecks className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
-                  <h2
-                    id="analysis-actionable-heading"
-                    className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900"
-                  >
-                    Actionable Intelligence
-                  </h2>
-                </div>
-              </div>
-
-              <ActionableIntelligence
-                actions={analysis.actions}
-                onCopied={onCopiedAction}
-              />
-            </section>
+            )}
           </>
         )}
       </div>

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
+  AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -8,18 +10,44 @@ import {
   HelpCircle,
   Info,
   Layers,
+  Loader2,
   RotateCcw,
   RotateCw,
   XCircle,
 } from 'lucide-react';
-import type { StudyData } from '../types/workspace';
-import { computeQuizSummary, isValidQuizItem, recordQuizAnswer } from '../utils/quiz';
+import {
+  VALID_QUIZ_COUNTS,
+  type QuizQuestionCount,
+  type StudyData,
+} from '../types/workspace';
+import {
+  areAllQuestionsAnswered,
+  computeQuizSummary,
+  DEFAULT_QUIZ_COUNT,
+  getNextQuestionIndex,
+  getPreviousQuestionIndex,
+  isValidQuizItem,
+  recordQuizAnswer,
+} from '../utils/quiz';
+import { BrieflyLogoMark } from './BrieflyLogo';
 
 interface SmartStudyModeProps {
   study: StudyData;
+  selectedQuizCount?: QuizQuestionCount;
+  isGeneratingQuiz?: boolean;
+  quizError?: string | null;
+  onSelectQuizCount?: (count: QuizQuestionCount) => void;
+  onRetryQuiz?: () => void;
 }
 
-export function SmartStudyMode({ study }: SmartStudyModeProps) {
+export function SmartStudyMode({
+  study,
+  selectedQuizCount = DEFAULT_QUIZ_COUNT,
+  isGeneratingQuiz = false,
+  quizError = null,
+  onSelectQuizCount,
+  onRetryQuiz,
+}: SmartStudyModeProps) {
   const [cardIdx, setCardIdx] = useState(0);
   const [cardFlipped, setCardFlipped] = useState(false);
 
@@ -30,10 +58,13 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
   useEffect(() => {
     setCardIdx(0);
     setCardFlipped(false);
+  }, [study.flashcards]);
+
+  useEffect(() => {
     setQuizIdx(0);
     setQuizAnswers({});
     setQuizCompleted(false);
-  }, [study]);
+  }, [study.quiz]);
 
   const flashcards = study.flashcards;
   const currentCard = flashcards[cardIdx] ?? flashcards[0];
@@ -46,6 +77,17 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
     () => computeQuizSummary(quizItems, quizAnswers),
     [quizItems, quizAnswers]
   );
+  const allAnswered = useMemo(
+    () => areAllQuestionsAnswered(quizItems, quizAnswers),
+    [quizItems, quizAnswers]
+  );
+  const firstUnansweredIndex = useMemo(() => {
+    for (let i = 0; i < quizItems.length; i++) {
+      if (quizAnswers[i] === undefined) return i;
+    }
+    return -1;
+  }, [quizItems.length, quizAnswers]);
+
   const quizProgressPercent =
     quizItems.length > 0
       ? quizCompleted
@@ -53,18 +95,35 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
         : Math.round((quizSummary.answered / quizItems.length) * 100)
       : 0;
 
+  const activeRequestedCount = study.quizMeta?.requestedCount ?? selectedQuizCount;
+  const isIncompleteQuiz =
+    !isGeneratingQuiz &&
+    !quizError &&
+    ((study.quizMeta ? !study.quizMeta.isComplete : false) ||
+      (quizItems.length > 0 && quizItems.length < activeRequestedCount));
+
+  const incompleteNotice =
+    study.quizMeta?.notice ||
+    (isIncompleteQuiz
+      ? `Only ${quizItems.length} of ${activeRequestedCount} requested questions are available for this source text without inventing facts. You can regenerate or select a smaller question count.`
+      : null);
+
   const handleAnswerOption = (optionIdx: number) => {
     if (quizCompleted || quizAnswered || !currentQuiz) return;
     setQuizAnswers((prev) => recordQuizAnswer(prev, quizIdx, optionIdx, quizItems));
   };
 
+  const handlePreviousQuestion = () => {
+    setQuizIdx((prev) => getPreviousQuestionIndex(prev));
+  };
+
   const handleNextQuestion = () => {
-    if (quizItems.length === 0 || !quizAnswered) return;
-    if (quizIdx + 1 >= quizItems.length) {
-      setQuizCompleted(true);
-      return;
-    }
-    setQuizIdx((prev) => prev + 1);
+    setQuizIdx((prev) => getNextQuestionIndex(prev, quizItems.length));
+  };
+
+  const handleViewResults = () => {
+    if (!allAnswered) return;
+    setQuizCompleted(true);
   };
 
   const handleRetakeQuiz = () => {
@@ -72,6 +131,10 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
     setQuizAnswers({});
     setQuizCompleted(false);
   };
+
+  const canGoPrevious = quizIdx > 0;
+  const isLastQuestion = quizItems.length > 0 && quizIdx === quizItems.length - 1;
+  const remainingUnanswered = quizItems.length - quizSummary.answered;
 
   return (
     <div id="smart-study-mode" className="flex flex-col gap-6">
@@ -256,7 +319,8 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
           style={{ '--stagger-index': 2 } as CSSProperties}
           className="briefly-fade-up rounded-xl border border-slate-200 bg-white p-5 sm:p-6 flex flex-col justify-between gap-4"
         >
-          <div className="flex flex-col gap-2 pb-3 border-b border-slate-100">
+          {/* Quiz Header & Configuration Selector */}
+          <div className="flex flex-col gap-3 pb-3 border-b border-slate-100">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-violet-700 shrink-0" aria-hidden="true" />
@@ -267,7 +331,8 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
                   Quiz
                 </h3>
               </div>
-              {quizItems.length > 0 && (
+
+              {!isGeneratingQuiz && quizItems.length > 0 && (
                 <div className="flex items-center gap-2 text-xs">
                   <span className="font-mono font-medium text-slate-500 tabular-nums">
                     {quizCompleted
@@ -283,32 +348,180 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
                 </div>
               )}
             </div>
-            {quizItems.length > 0 && (
-              <div
-                className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"
-                role="progressbar"
-                aria-label="Quiz progress"
-                aria-valuenow={quizCompleted ? quizItems.length : quizSummary.answered}
-                aria-valuemin={0}
-                aria-valuemax={quizItems.length}
-              >
+
+            {/* Question Count Selector: 10 (default), 15, or 20 Questions */}
+            {onSelectQuizCount && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-600">Quiz Length</span>
                 <div
-                  className="h-full rounded-full bg-violet-700 transition-[width] duration-300 ease-out"
-                  style={{ width: `${quizProgressPercent}%` }}
-                />
+                  className="inline-grid grid-cols-3 p-0.5 rounded-lg bg-slate-100 border border-slate-200"
+                  role="radiogroup"
+                  aria-label="Quiz question count"
+                >
+                  {VALID_QUIZ_COUNTS.map((count) => {
+                    const active = selectedQuizCount === count;
+                    const alreadyLoadedComplete =
+                      active && !isIncompleteQuiz && !quizError && quizItems.length === count;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        disabled={isGeneratingQuiz}
+                        onClick={() => {
+                          if (!alreadyLoadedComplete) {
+                            onSelectQuizCount(count);
+                          }
+                        }}
+                        className={`briefly-btn-press px-2.5 py-1.5 min-h-[32px] rounded-md text-xs font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
+                          active
+                            ? 'bg-white text-violet-700 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {count} Questions
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Progress Bar */}
+            {!isGeneratingQuiz && quizItems.length > 0 && (
+              <div className="flex flex-col gap-1">
+                <div
+                  className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"
+                  role="progressbar"
+                  aria-label="Quiz progress"
+                  aria-valuenow={quizCompleted ? quizItems.length : quizSummary.answered}
+                  aria-valuemin={0}
+                  aria-valuemax={quizItems.length}
+                >
+                  <div
+                    className="h-full rounded-full bg-violet-700 transition-[width] duration-300 ease-out"
+                    style={{ width: `${quizProgressPercent}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono tabular-nums">
+                  <span>
+                    {quizSummary.answered} of {quizItems.length} answered
+                  </span>
+                  <span>{quizProgressPercent}%</span>
+                </div>
               </div>
             )}
           </div>
 
-          {quizItems.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-6 text-center">
-              <p className="text-sm text-slate-600">
-                No comprehension quiz questions could be generated from this text.
+          {/* Insufficient Source / Incomplete Quiz Warning */}
+          {isIncompleteQuiz && incompleteNotice && (
+            <div
+              role="status"
+              className="briefly-fade-in rounded-lg border border-amber-200 bg-amber-50/70 p-3 flex flex-col gap-2"
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle
+                  className="w-4 h-4 text-amber-700 mt-0.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <p className="text-xs text-amber-950 leading-relaxed">{incompleteNotice}</p>
+              </div>
+              {onSelectQuizCount && (
+                <div className="flex flex-wrap items-center gap-2 pl-6">
+                  {onRetryQuiz && (
+                    <button
+                      type="button"
+                      onClick={onRetryQuiz}
+                      className="briefly-btn-press inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-amber-300 bg-white text-xs font-semibold text-amber-900 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                      <span>Retry {selectedQuizCount} Questions</span>
+                    </button>
+                  )}
+                  {selectedQuizCount > 10 && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectQuizCount(10)}
+                      className="briefly-btn-press inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-violet-700 text-white text-xs font-semibold hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer"
+                    >
+                      <span>Switch to 10 Questions</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* QUIZ BODY STATES */}
+          {isGeneratingQuiz ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex-1 flex flex-col justify-center gap-4 py-6"
+            >
+              <div className="flex items-center gap-3 text-slate-900">
+                <BrieflyLogoMark size="sm" processing />
+                <span className="text-sm font-semibold">
+                  Generating {selectedQuizCount} distinct source-grounded questions...
+                </span>
+              </div>
+              <div
+                className="w-full h-1.5 rounded-full bg-violet-100 overflow-hidden"
+                role="progressbar"
+                aria-label="Generating quiz questions"
+              >
+                <div className="w-2/5 h-full rounded-full animate-progress-sweep" />
+              </div>
+              <div className="flex flex-col gap-2" aria-hidden="true">
+                {[0, 1, 2, 3].map((slot) => (
+                  <div key={slot} className="h-10 w-full rounded-lg bg-slate-100" />
+                ))}
+              </div>
+            </div>
+          ) : quizError ? (
+            <div
+              role="alert"
+              className="flex-1 flex flex-col items-center justify-center text-center rounded-lg border border-red-200 bg-red-50/40 p-6 gap-3"
+            >
+              <AlertCircle className="w-6 h-6 text-red-600" aria-hidden="true" />
+              <div className="flex flex-col gap-1 max-w-sm">
+                <h4 className="text-sm font-semibold text-slate-900">
+                  Unable to generate {selectedQuizCount}-question quiz
+                </h4>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{quizError}</p>
+              </div>
+              {onRetryQuiz && (
+                <button
+                  type="button"
+                  onClick={onRetryQuiz}
+                  className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Try Again</span>
+                </button>
+              )}
+            </div>
+          ) : quizItems.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-6 text-center gap-3">
+              <p className="text-sm text-slate-600 max-w-sm leading-relaxed">
+                {study.quizMeta?.notice ||
+                  'Not enough distinct factual information was found in this source text to generate comprehension quiz questions without inventing facts.'}
               </p>
+              {onRetryQuiz && (
+                <button
+                  type="button"
+                  onClick={onRetryQuiz}
+                  className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg bg-violet-700 text-white text-xs font-semibold hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Generate {selectedQuizCount}-Question Quiz</span>
+                </button>
+              )}
             </div>
           ) : quizCompleted ? (
             <>
-              <div className="briefly-fade-in flex flex-col gap-4 flex-1">
+              <div className="briefly-pop-in flex flex-col gap-4 flex-1">
                 {/* Score Summary */}
                 <div className="rounded-lg border border-violet-200/80 bg-violet-50/40 p-4 flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
@@ -324,25 +537,37 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                    <div
+                      style={{ '--stagger-index': 0 } as CSSProperties}
+                      className="briefly-fade-up rounded-lg border border-slate-200 bg-white px-3 py-2"
+                    >
                       <div className="text-[11px] font-medium text-slate-500">Total</div>
                       <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">
                         {quizSummary.total}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2">
+                    <div
+                      style={{ '--stagger-index': 1 } as CSSProperties}
+                      className="briefly-fade-up rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2"
+                    >
                       <div className="text-[11px] font-medium text-emerald-800">Correct</div>
                       <div className="font-mono text-sm font-bold text-emerald-700 tabular-nums">
                         {quizSummary.correct}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-red-200 bg-red-50/60 px-3 py-2">
+                    <div
+                      style={{ '--stagger-index': 2 } as CSSProperties}
+                      className="briefly-fade-up rounded-lg border border-red-200 bg-red-50/60 px-3 py-2"
+                    >
                       <div className="text-[11px] font-medium text-red-800">Incorrect</div>
                       <div className="font-mono text-sm font-bold text-red-700 tabular-nums">
                         {quizSummary.incorrect}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-violet-200 bg-white px-3 py-2">
+                    <div
+                      style={{ '--stagger-index': 3 } as CSSProperties}
+                      className="briefly-fade-up rounded-lg border border-violet-200 bg-white px-3 py-2"
+                    >
                       <div className="text-[11px] font-medium text-violet-800">Score</div>
                       <div className="font-mono text-sm font-bold text-violet-700 tabular-nums">
                         {quizSummary.correct}/{quizSummary.total}
@@ -353,10 +578,11 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
 
                 {/* Answer & Explanation Review */}
                 <div className="flex flex-col gap-2">
-                  <h5 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Answer Review
+                  <h5 className="text-xs font-semibold text-slate-600">
+                    Answer Review ({quizItems.length}{' '}
+                    {quizItems.length === 1 ? 'question' : 'questions'})
                   </h5>
-                  <div className="flex flex-col gap-2.5 max-h-72 overflow-y-auto pr-1">
+                  <div className="briefly-scrollbar flex flex-col gap-2.5 max-h-80 overflow-y-auto pr-1">
                     {quizItems.map((item, idx) => {
                       const userChoice = quizAnswers[idx];
                       const isCorrect = userChoice === item.correct;
@@ -409,7 +635,16 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setQuizCompleted(false)}
+                  className="briefly-btn-press inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Review Questions</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={handleRetakeQuiz}
@@ -422,7 +657,7 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
             </>
           ) : currentQuiz ? (
             <>
-              <div key={quizIdx} className="briefly-fade-in flex flex-col gap-3 flex-1">
+              <div key={quizIdx} className="briefly-question-enter flex flex-col gap-3 flex-1">
                 <h4 className="font-display text-sm sm:text-base font-semibold text-slate-900 leading-snug">
                   {currentQuiz.q}
                 </h4>
@@ -481,23 +716,60 @@ export function SmartStudyMode({ study }: SmartStudyModeProps) {
                     </p>
                   </div>
                 )}
+
+                {isLastQuestion && !allAnswered && firstUnansweredIndex !== -1 && (
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                    <span>
+                      {remainingUnanswered}{' '}
+                      {remainingUnanswered === 1 ? 'question' : 'questions'} still unanswered
+                      before viewing results.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuizIdx(firstUnansweredIndex)}
+                      className="font-semibold text-violet-700 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Go to Q{firstUnansweredIndex + 1}
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                <span className="text-xs text-slate-500">
-                  {quizAnswered ? 'Answer recorded' : 'Select an option to continue'}
-                </span>
+              {/* Navigation Footer: Previous, Next, and View Results */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  disabled={!quizAnswered}
-                  onClick={handleNextQuestion}
-                  className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 cursor-pointer"
+                  disabled={!canGoPrevious}
+                  onClick={handlePreviousQuestion}
+                  className="briefly-btn-press inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>
-                    {quizIdx + 1 === quizItems.length ? 'View Results' : 'Next Question'}
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Previous</span>
                 </button>
+
+                <div className="flex items-center gap-2">
+                  {allAnswered && (
+                    <button
+                      type="button"
+                      onClick={handleViewResults}
+                      className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg bg-violet-700 text-white text-xs font-semibold hover:bg-violet-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>View Results</span>
+                    </button>
+                  )}
+
+                  {!isLastQuestion && (
+                    <button
+                      type="button"
+                      onClick={handleNextQuestion}
+                      className="briefly-btn-press inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>Next Question</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               </div>
             </>
           ) : null}
